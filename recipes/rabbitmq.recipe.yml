@@ -1,0 +1,576 @@
+# RabbitMQ HTTP API: every call of the management plugin and of the plugins
+# that add calls to it (shovel, federation, stream, top, tracing), 199 calls.
+# The paths and the verbs come from the dispatchers of RabbitMQ 4.4.1 and from
+# the reference that the broker serves at /api/index.html. Every call was
+# made, with the parameters written beside it, against a cluster of three
+# RabbitMQ 4.4.1 nodes.
+#
+# Usage:
+#
+#   rabbitmq = ApiRecipes.rabbitmq
+#   rabbitmq.overview.run.data
+#   rabbitmq.queues.in_vhost('/', params: { page: 1, page_size: 100, name: '^orders', use_regex: true }).run.data
+#   rabbitmq.queues.declare('/', 'orders', json: { durable: true, arguments: { 'x-queue-type' => 'quorum' } }).run
+#   rabbitmq.bindings.exchange_to_queue('/', 'amq.topic', 'orders').create(json: { routing_key: 'orders.#' }).run
+#   rabbitmq.exchanges.publish('/', 'amq.topic', json: { properties: {}, routing_key: 'orders.new', payload: 'hello', payload_encoding: 'string' }).run.data
+#   rabbitmq.queues.get_messages('/', 'orders', json: { count: 1, ackmode: 'ack_requeue_true', encoding: 'auto' }).run.data
+#   rabbitmq.health_checks.alarms.run.code
+#
+# The user and the password are given once, in ApiRecipes.configure, as
+# config.values = { rabbitmq: { basic_auth: { user: 'USER', pass: 'PASSWORD' },
+# variables: { host: 'rabbitmq.example.com' } } }. With the OAuth 2 plugin of
+# RabbitMQ, give authorization: 'Bearer TOKEN' in place of basic_auth. The
+# variables are host (localhost), protocol (https), port (15671) and timeout
+# (30 seconds); for a listener without TLS, protocol: 'http' and port: 15672.
+#
+# A virtual host, a queue or an exchange is given by its name, '/' included,
+# which is sent as %2F. For each name with a '/' the gem logs a warning meant
+# for code written for api_recipes 2.x: config.upgrade_warnings = false turns
+# it off.
+#
+# The parameters written beside a call go in params. With page, a list answers
+# with an object that holds the list in items, and name with use_regex filters
+# it. sort takes the name of a key, columns the names of keys separated by
+# commas. disable_stats leaves the statistics out. A pair such as msg_rates_age
+# and msg_rates_incr adds the samples of that many seconds, one every incr.
+#
+# Seen in RabbitMQ 4.4.1: vhosts with page answers 500, and ignores columns.
+# The answers about traces repeat some keys, such as format and pattern: json 3
+# refuses them, so response.data fails there. Read those answers with
+# JSON.parse(response.body.to_s, allow_duplicate_key: true).
+#
+# Left out on purpose: GET and POST of /api/auth/hash_password/{password},
+# which put the password in the address, and GET of /api/auth/hash_password
+# (hash_password sends the password in the body);
+# GET of /api/vhosts/{name}/deletion/protection, which answers 500 (vhosts.show
+# says protected_from_deletion); DELETE of the lists of federation links,
+# which answers 500; GET of the restart addresses of shovels and federation
+# links, which restarts nothing and answers as shovels.show and
+# federation_links.in_vhost do; GET and PUT of
+# /api/topic-permissions/{vhost}/{user}/{exchange}, which ignore the exchange
+# in the address (PUT takes it from the body, as topic_permissions.set does);
+# HEAD and OPTIONS; /metrics of the Prometheus plugin, on another port.
+#
+# Every call, with its verb and its address: api_recipes routes rabbitmq.recipe.yml
+rabbitmq:
+  recipe:
+    name: rabbitmq
+    version: 1.0.0
+    format: 1
+    summary: RabbitMQ HTTP API, every call of the management plugin and of the plugins that extend it
+    homepage: https://www.rabbitmq.com/docs/http-api-reference
+  auth:
+    type: basic
+  variables:
+    host:
+      default: localhost
+      description: the host name of a RabbitMQ node, or of the load balancer in front of the cluster
+    protocol:
+      default: https
+      description: https, or http for a listener without TLS
+    port:
+      default: 15671
+      description: the port of the management listener
+    timeout:
+      default: 30
+      description: seconds allowed for a whole request
+  protocol: '{protocol}'
+  host: '{host}'
+  port: '{port}'
+  timeout: '{timeout}'
+  base_url: api
+  endpoints:
+    overview:                     # GET /api/overview (query: columns, lengths_age, lengths_incr, msg_rates_age, msg_rates_incr)
+    version:                      # GET /api/version (the version as a JSON string)
+    cluster_name:                 # GET /api/cluster-name
+      path: /cluster-name
+      endpoints:
+        set:                      # PUT /api/cluster-name (json: name)
+          path: ''
+          verb: put
+    extensions:                   # GET /api/extensions (the plugins with a page in the UI)
+    whoami:                       # GET /api/whoami (the user of the credential)
+    ui_init:                      # GET /api/init (settings, vhosts and nodes, read at once)
+      path: /init
+    effective_config:             # GET /api/config/effective (answers text/plain)
+      path: /config/effective
+    nodes:                        # GET /api/nodes (query: sort, sort_reverse, columns, disable_stats, node_stats_age, node_stats_incr)
+      endpoints:
+        show:                     # GET /api/nodes/{node} (query: memory, binary, node_stats_age, node_stats_incr)
+          path: /:node
+        memory:                   # GET /api/nodes/{node}/memory (bytes by category)
+          path: /:node/memory
+        memory_relative:          # GET /api/nodes/{node}/memory/relative (percent by category)
+          path: /:node/memory/relative
+        ets_memory:               # GET /api/nodes/{node}/memory/ets (bytes by ETS table)
+          path: /:node/memory/ets
+        ets_memory_relative:      # GET /api/nodes/{node}/memory/ets/relative (percent by ETS table)
+          path: /:node/memory/ets/relative
+        ets_memory_filtered:      # GET /api/nodes/{node}/memory/ets/{filter} (filter: management for the tables of the management plugin)
+          path: /:node/memory/ets/:filter
+        ets_memory_filtered_relative: # GET /api/nodes/{node}/memory/ets/{filter}/relative (filter: management)
+          path: /:node/memory/ets/:filter/relative
+    definitions:                  # GET /api/definitions (query: download)
+      endpoints:
+        import:                   # POST /api/definitions (json: the definitions, as definitions gives them; answers 204)
+          path: ''
+          verb: post
+        in_vhost:                 # GET /api/definitions/{vhost} (query: download)
+          path: /:vhost
+        import_into_vhost:        # POST /api/definitions/{vhost} (json: the definitions of one vhost; answers 204)
+          path: /:vhost
+          verb: post
+    all_configuration:            # GET /api/all-configuration (deprecated by RabbitMQ: the same as definitions)
+      path: /all-configuration
+      endpoints:
+        import:                   # POST /api/all-configuration (deprecated by RabbitMQ: the same as definitions.import)
+          path: ''
+          verb: post
+    connections:                  # GET /api/connections (query: page, page_size, name, use_regex, sort, sort_reverse, columns, disable_stats, data_rates_age, data_rates_incr)
+      endpoints:
+        show:                     # GET /api/connections/{name} (query: data_rates_age, data_rates_incr)
+          path: /:name
+        close:                    # DELETE /api/connections/{name} (headers: X-Reason)
+          path: /:name
+          verb: delete
+        channels:                 # GET /api/connections/{name}/channels (query: columns, msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr)
+          path: /:name/channels
+        sessions:                 # GET /api/connections/{name}/sessions (the sessions of an AMQP 1.0 connection)
+          path: /:name/sessions
+        of_user:                  # GET /api/connections/username/{username} (query: page, page_size, name, use_regex, sort, sort_reverse, columns; its items have no protocol key)
+          path: /username/:username
+        close_all_of_user:        # DELETE /api/connections/username/{username} (headers: X-Reason)
+          path: /username/:username
+          verb: delete
+    channels:                     # GET /api/channels (query: page, page_size, name, use_regex, sort, sort_reverse, columns, disable_stats, msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr)
+      endpoints:
+        show:                     # GET /api/channels/{name} (query: msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr)
+          path: /:name
+    consumers:                    # GET /api/consumers (query: columns)
+      endpoints:
+        in_vhost:                 # GET /api/consumers/{vhost} (query: columns)
+          path: /:vhost
+    exchanges:                    # GET /api/exchanges (query: page, page_size, name, use_regex, sort, sort_reverse, columns, disable_stats, msg_rates_age, msg_rates_incr)
+      endpoints:
+        in_vhost:                 # GET /api/exchanges/{vhost} (query: page, page_size, name, use_regex, sort, sort_reverse, columns, disable_stats, msg_rates_age, msg_rates_incr)
+          path: /:vhost
+        show:                     # GET /api/exchanges/{vhost}/{name} (query: msg_rates_age, msg_rates_incr)
+          path: /:vhost/:name
+        declare:                  # PUT /api/exchanges/{vhost}/{name} (json: type, durable, auto_delete, internal, arguments; answers 201, or 204 when it existed)
+          path: /:vhost/:name
+          verb: put
+        delete:                   # DELETE /api/exchanges/{vhost}/{name} (query: if-unused)
+          path: /:vhost/:name
+          verb: delete
+        bindings_as_source:       # GET /api/exchanges/{vhost}/{name}/bindings/source (query: columns)
+          path: /:vhost/:name/bindings/source
+        bindings_as_destination:  # GET /api/exchanges/{vhost}/{name}/bindings/destination (query: sort, sort_reverse, columns)
+          path: /:vhost/:name/bindings/destination
+        publish:                  # POST /api/exchanges/{vhost}/{name}/publish (json: properties, routing_key, payload, payload_encoding (string or base64); answers routed)
+          path: /:vhost/:name/publish
+          verb: post
+    queues:                       # GET /api/queues (query: page, page_size, name, use_regex, sort, sort_reverse, columns, disable_stats, enable_queue_totals, lengths_age, lengths_incr, msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr)
+      endpoints:
+        detailed:                 # GET /api/queues/detailed (query: page, page_size, name, use_regex, sort, sort_reverse, columns, disable_stats, enable_queue_totals, lengths_age, lengths_incr, msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr)
+        in_vhost:                 # GET /api/queues/{vhost} (query: page, page_size, name, use_regex, sort, sort_reverse, columns, disable_stats, enable_queue_totals, lengths_age, lengths_incr, msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr)
+          path: /:vhost
+        show:                     # GET /api/queues/{vhost}/{name} (query: lengths_age, lengths_incr, msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr)
+          path: /:vhost/:name
+        declare:                  # PUT /api/queues/{vhost}/{name} (json: durable, auto_delete, arguments ('x-queue-type' => 'quorum' or 'stream'); without a body RabbitMQ 4.4 refuses it, transient queues being deprecated)
+          path: /:vhost/:name
+          verb: put
+        delete:                   # DELETE /api/queues/{vhost}/{name} (query: if-empty, if-unused)
+          path: /:vhost/:name
+          verb: delete
+        bindings:                 # GET /api/queues/{vhost}/{name}/bindings (query: sort, sort_reverse, columns)
+          path: /:vhost/:name/bindings
+        purge:                    # DELETE /api/queues/{vhost}/{name}/contents (empties the queue)
+          path: /:vhost/:name/contents
+          verb: delete
+        get_messages:             # POST /api/queues/{vhost}/{name}/get (json: count, ackmode (ack_requeue_true, ack_requeue_false, reject_requeue_true), encoding (auto or base64), truncate)
+          path: /:vhost/:name/get
+          verb: post
+        action:                   # POST /api/queues/{vhost}/{name}/actions (json: action; RabbitMQ 4.4 supports none and answers 400)
+          path: /:vhost/:name/actions
+          verb: post
+        quorum:                   # quorum queues only
+          route: false
+          endpoints:
+            status:               # GET /api/queues/quorum/{vhost}/{name}/status (query: columns; one item per member, its node under Node Name)
+              path: /:vhost/:name/status
+            add_replica:          # POST /api/queues/quorum/{vhost}/{name}/replicas/add (json: node)
+              path: /:vhost/:name/replicas/add
+              verb: post
+            delete_replica:       # DELETE /api/queues/quorum/{vhost}/{name}/replicas/delete (json: node; answers 202)
+              path: /:vhost/:name/replicas/delete
+              verb: delete
+            grow_on:              # POST /api/queues/quorum/replicas/on/{node}/grow (json: vhost_pattern, queue_pattern, strategy (all or even); adds a member on that node)
+              path: /replicas/on/:node/grow
+              verb: post
+            shrink_on:            # DELETE /api/queues/quorum/replicas/on/{node}/shrink (removes the members on that node; answers 202)
+              path: /replicas/on/:node/shrink
+              verb: delete
+    bindings:                     # GET /api/bindings (query: sort, sort_reverse, columns)
+      endpoints:
+        in_vhost:                 # GET /api/bindings/{vhost} (query: columns)
+          path: /:vhost
+        exchange_to_queue:        # GET /api/bindings/{vhost}/e/{source}/q/{destination} (query: sort, sort_reverse, columns)
+          path: /:vhost/e/:source/q/:destination
+          endpoints:
+            create:               # POST /api/bindings/{vhost}/e/{source}/q/{destination} (json: routing_key, arguments; without a body answers 415, so send json: {} at least; answers 201 and Location ends with the props of the binding)
+              path: ''
+              verb: post
+            show:                 # GET /api/bindings/{vhost}/e/{source}/q/{destination}/{props} (props: properties_key of the binding)
+              path: /:props
+            delete:               # DELETE /api/bindings/{vhost}/e/{source}/q/{destination}/{props} (props: properties_key of the binding)
+              path: /:props
+              verb: delete
+        exchange_to_exchange:     # GET /api/bindings/{vhost}/e/{source}/e/{destination} (query: sort, sort_reverse, columns)
+          path: /:vhost/e/:source/e/:destination
+          endpoints:
+            create:               # POST /api/bindings/{vhost}/e/{source}/e/{destination} (json: routing_key, arguments; json: {} at least)
+              path: ''
+              verb: post
+            show:                 # GET /api/bindings/{vhost}/e/{source}/e/{destination}/{props} (props: properties_key of the binding)
+              path: /:props
+            delete:               # DELETE /api/bindings/{vhost}/e/{source}/e/{destination}/{props} (props: properties_key of the binding)
+              path: /:props
+              verb: delete
+    vhosts:                       # GET /api/vhosts (query: sort, sort_reverse, disable_stats, msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr; with page RabbitMQ 4.4.1 answers 500; columns is ignored)
+      endpoints:
+        show:                     # GET /api/vhosts/{name} (query: msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr)
+          path: /:name
+        create_or_update:         # PUT /api/vhosts/{name} (json: description, tags, default_queue_type; answers 201, or 204 when it existed)
+          path: /:name
+          verb: put
+        delete:                   # DELETE /api/vhosts/{name}
+          path: /:name
+          verb: delete
+        permissions:              # GET /api/vhosts/{name}/permissions (query: sort, sort_reverse, columns)
+          path: /:name/permissions
+        topic_permissions:        # GET /api/vhosts/{name}/topic-permissions (query: sort, sort_reverse, columns)
+          path: /:name/topic-permissions
+        connections:              # GET /api/vhosts/{name}/connections (query: sort, sort_reverse, columns, data_rates_age, data_rates_incr)
+          path: /:name/connections
+        channels:                 # GET /api/vhosts/{name}/channels (query: sort, sort_reverse, columns, msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr)
+          path: /:name/channels
+        protect_from_deletion:    # POST /api/vhosts/{name}/deletion/protection (vhosts.show says protected_from_deletion)
+          path: /:name/deletion/protection
+          verb: post
+        unprotect_from_deletion:  # DELETE /api/vhosts/{name}/deletion/protection
+          path: /:name/deletion/protection
+          verb: delete
+        start_on:                 # POST /api/vhosts/{name}/start/{node} (starts the vhost on that node)
+          path: /:name/start/:node
+          verb: post
+    users:                        # GET /api/users (query: page, page_size, name, use_regex, sort, sort_reverse, columns)
+      endpoints:
+        without_permissions:      # GET /api/users/without-permissions (query: page, page_size, name, use_regex)
+          path: /without-permissions
+        bulk_delete:              # POST /api/users/bulk-delete (json: users, a list of names; answers 204)
+          path: /bulk-delete
+          verb: post
+        show:                     # GET /api/users/{name}
+          path: /:name
+        create_or_update:         # PUT /api/users/{name} (json: password, or password_hash and hashing_algorithm; tags)
+          path: /:name
+          verb: put
+        delete:                   # DELETE /api/users/{name}
+          path: /:name
+          verb: delete
+        permissions:              # GET /api/users/{name}/permissions (query: sort, sort_reverse, columns)
+          path: /:name/permissions
+        topic_permissions:        # GET /api/users/{name}/topic-permissions (query: columns)
+          path: /:name/topic-permissions
+        queues:                   # GET /api/users/{name}/queues (query: page, page_size, name, use_regex, sort, sort_reverse, columns, disable_stats, lengths_age, lengths_incr, msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr)
+          path: /:name/queues
+    user_limits:                  # GET /api/user-limits (query: sort, sort_reverse, columns)
+      path: /user-limits
+      endpoints:
+        of_user:                  # GET /api/user-limits/{user} (query: columns)
+          path: /:user
+        set:                      # PUT /api/user-limits/{user}/{name} (name: max-connections or max-channels; json: value)
+          path: /:user/:name
+          verb: put
+        clear:                    # DELETE /api/user-limits/{user}/{name}
+          path: /:user/:name
+          verb: delete
+    vhost_limits:                 # GET /api/vhost-limits (query: sort, sort_reverse)
+      path: /vhost-limits
+      endpoints:
+        of_vhost:                 # GET /api/vhost-limits/{vhost}
+          path: /:vhost
+        set:                      # PUT /api/vhost-limits/{vhost}/{name} (name: max-connections or max-queues; json: value)
+          path: /:vhost/:name
+          verb: put
+        clear:                    # DELETE /api/vhost-limits/{vhost}/{name}
+          path: /:vhost/:name
+          verb: delete
+    permissions:                  # GET /api/permissions (query: sort, sort_reverse, columns)
+      endpoints:
+        show:                     # GET /api/permissions/{vhost}/{user}
+          path: /:vhost/:user
+        set:                      # PUT /api/permissions/{vhost}/{user} (json: configure, write, read)
+          path: /:vhost/:user
+          verb: put
+        clear:                    # DELETE /api/permissions/{vhost}/{user}
+          path: /:vhost/:user
+          verb: delete
+    topic_permissions:            # GET /api/topic-permissions (query: sort, sort_reverse, columns)
+      path: /topic-permissions
+      endpoints:
+        show:                     # GET /api/topic-permissions/{vhost}/{user} (query: columns)
+          path: /:vhost/:user
+        set:                      # PUT /api/topic-permissions/{vhost}/{user} (json: exchange, write, read)
+          path: /:vhost/:user
+          verb: put
+        clear:                    # DELETE /api/topic-permissions/{vhost}/{user}
+          path: /:vhost/:user
+          verb: delete
+        clear_for_exchange:       # DELETE /api/topic-permissions/{vhost}/{user}/{exchange}
+          path: /:vhost/:user/:exchange
+          verb: delete
+    parameters:                   # GET /api/parameters (query: sort, sort_reverse, columns)
+      endpoints:
+        of_component:             # GET /api/parameters/{component} (query: sort, sort_reverse, columns; component: shovel, federation-upstream, federation-upstream-set and others)
+          path: /:component
+        in_vhost:                 # GET /api/parameters/{component}/{vhost} (query: sort, sort_reverse, columns)
+          path: /:component/:vhost
+        show:                     # GET /api/parameters/{component}/{vhost}/{name}
+          path: /:component/:vhost/:name
+        set:                      # PUT /api/parameters/{component}/{vhost}/{name} (json: value; answers 201)
+          path: /:component/:vhost/:name
+          verb: put
+        clear:                    # DELETE /api/parameters/{component}/{vhost}/{name}
+          path: /:component/:vhost/:name
+          verb: delete
+    global_parameters:            # GET /api/global-parameters (query: sort, sort_reverse, columns)
+      path: /global-parameters
+      endpoints:
+        show:                     # GET /api/global-parameters/{name}
+          path: /:name
+        set:                      # PUT /api/global-parameters/{name} (json: value)
+          path: /:name
+          verb: put
+        clear:                    # DELETE /api/global-parameters/{name}
+          path: /:name
+          verb: delete
+    policies:                     # GET /api/policies (query: sort, sort_reverse, columns)
+      endpoints:
+        in_vhost:                 # GET /api/policies/{vhost} (query: sort, sort_reverse, columns)
+          path: /:vhost
+        show:                     # GET /api/policies/{vhost}/{name}
+          path: /:vhost/:name
+        set:                      # PUT /api/policies/{vhost}/{name} (json: pattern, definition, priority, apply-to)
+          path: /:vhost/:name
+          verb: put
+        clear:                    # DELETE /api/policies/{vhost}/{name}
+          path: /:vhost/:name
+          verb: delete
+    operator_policies:            # GET /api/operator-policies (query: sort, sort_reverse, columns)
+      path: /operator-policies
+      endpoints:
+        in_vhost:                 # GET /api/operator-policies/{vhost} (query: sort, sort_reverse, columns)
+          path: /:vhost
+        show:                     # GET /api/operator-policies/{vhost}/{name}
+          path: /:vhost/:name
+        set:                      # PUT /api/operator-policies/{vhost}/{name} (json: pattern, definition, priority, apply-to)
+          path: /:vhost/:name
+          verb: put
+        clear:                    # DELETE /api/operator-policies/{vhost}/{name}
+          path: /:vhost/:name
+          verb: delete
+    feature_flags:                # GET /api/feature-flags (query: sort, sort_reverse, columns)
+      path: /feature-flags
+      endpoints:
+        enable:                   # PUT /api/feature-flags/{name}/enable (without a body answers 415: send json: {})
+          path: /:name/enable
+          verb: put
+    deprecated_features:          # GET /api/deprecated-features (query: sort, sort_reverse)
+      path: /deprecated-features
+      endpoints:
+        used:                     # GET /api/deprecated-features/used
+    health_checks:                # GET /api/health/checks/...: 200 when the check passes, 503 when it fails
+      path: /health/checks
+      route: false
+      endpoints:
+        alarms:                   # GET /api/health/checks/alarms
+        local_alarms:             # GET /api/health/checks/local-alarms
+          path: /local-alarms
+        metadata_store_initialized: # GET /api/health/checks/metadata-store/initialized
+          path: /metadata-store/initialized
+        metadata_store_initialized_with_data: # GET /api/health/checks/metadata-store/initialized/with-data
+          path: /metadata-store/initialized/with-data
+        certificate_expiration:   # GET /api/health/checks/certificate-expiration/{within}/{unit} (unit: days, weeks, months or years)
+          path: /certificate-expiration/:within/:unit
+        port_listener:            # GET /api/health/checks/port-listener/{port} (answers 503 when nothing listens)
+          path: /port-listener/:port
+        protocol_listener:        # GET /api/health/checks/protocol-listener/{protocols} (protocols: such as amqp091, or several separated by commas)
+          path: /protocol-listener/:protocols
+        virtual_hosts:            # GET /api/health/checks/virtual-hosts
+          path: /virtual-hosts
+        quorum_queues_without_elected_leaders: # GET /api/health/checks/quorum-queues-without-elected-leaders/all-vhosts
+          path: /quorum-queues-without-elected-leaders/all-vhosts
+        quorum_queues_without_elected_leaders_matching: # GET /api/health/checks/quorum-queues-without-elected-leaders/all-vhosts/pattern/{pattern}
+          path: /quorum-queues-without-elected-leaders/all-vhosts/pattern/:pattern
+        quorum_queues_without_elected_leaders_in_vhost: # GET /api/health/checks/quorum-queues-without-elected-leaders/vhost/{vhost}
+          path: /quorum-queues-without-elected-leaders/vhost/:vhost
+        quorum_queues_without_elected_leaders_in_vhost_matching: # GET /api/health/checks/quorum-queues-without-elected-leaders/vhost/{vhost}/pattern/{pattern}
+          path: /quorum-queues-without-elected-leaders/vhost/:vhost/pattern/:pattern
+        node_is_quorum_critical:  # GET /api/health/checks/node-is-quorum-critical
+          path: /node-is-quorum-critical
+        is_in_service:            # GET /api/health/checks/is-in-service
+          path: /is-in-service
+        below_node_connection_limit: # GET /api/health/checks/below-node-connection-limit
+          path: /below-node-connection-limit
+        ready_to_serve_clients:   # GET /api/health/checks/ready-to-serve-clients
+          path: /ready-to-serve-clients
+        reached_target_cluster_size: # GET /api/health/checks/reached-target-cluster-size
+          path: /reached-target-cluster-size
+    node_health_check:            # GET /api/healthchecks/node (deprecated by RabbitMQ in favour of health_checks)
+      path: /healthchecks/node
+      endpoints:
+        on_node:                  # GET /api/healthchecks/node/{node} (deprecated by RabbitMQ in favour of health_checks)
+          path: /:node
+    aliveness_test:               # GET /api/aliveness-test/{vhost} (uses the queue aliveness-test of that vhost)
+      path: /aliveness-test/:vhost
+    rebalance_queues:             # POST /api/rebalance/queues (answers 204: the work goes on in the background, and its outcome goes to the log of the broker)
+      path: /rebalance/queues
+      verb: post
+    reset_stats:                  # DELETE /api/reset (empties the statistics of the management plugin; answers 204)
+      path: /reset
+      verb: delete
+      endpoints:
+        on_node:                  # DELETE /api/reset/{node} (the same, on one node)
+          path: /:node
+          verb: delete
+    auth:
+      route: false
+      endpoints:
+        attempts:                 # GET /api/auth/attempts/{node} (query: columns; attempts to log in, by protocol)
+          path: /attempts/:node
+        clear_attempts:           # DELETE /api/auth/attempts/{node}
+          path: /attempts/:node
+          verb: delete
+        attempts_by_source:       # GET /api/auth/attempts/{node}/source (attempts to log in, by address and user)
+          path: /attempts/:node/source
+        clear_attempts_by_source: # DELETE /api/auth/attempts/{node}/source
+          path: /attempts/:node/source
+          verb: delete
+        hash_password:            # POST /api/auth/hash_password (json: password; the hash for password_hash)
+          path: /hash_password
+          verb: post
+    login:                        # POST /api/login (form: username, password; answers a token and the user)
+      verb: post
+    logout:                       # DELETE /api/login
+      path: /login
+      verb: delete
+    federation_links:             # GET /api/federation-links (query: sort, sort_reverse, columns, data_rates_age, data_rates_incr)
+      path: /federation-links
+      endpoints:
+        in_vhost:                 # GET /api/federation-links/{vhost} (query: sort, sort_reverse, columns, data_rates_age, data_rates_incr)
+          path: /:vhost
+        down:                     # GET /api/federation-links/state/down (query: sort, sort_reverse, columns)
+          path: /state/down
+        down_in_vhost:            # GET /api/federation-links/{vhost}/state/down (query: columns)
+          path: /:vhost/state/down
+        restart:                  # DELETE /api/federation-links/vhost/{vhost}/{id}/{node}/restart (id and node: as the link gives them)
+          path: /vhost/:vhost/:id/:node/restart
+          verb: delete
+    shovels:                      # GET /api/shovels (query: sort, sort_reverse, columns)
+      endpoints:
+        in_vhost:                 # GET /api/shovels/{vhost} (query: sort, sort_reverse, columns)
+          path: /:vhost
+        show:                     # GET /api/shovels/vhost/{vhost}/{name}
+          path: /vhost/:vhost/:name
+        delete:                   # DELETE /api/shovels/vhost/{vhost}/{name}
+          path: /vhost/:vhost/:name
+          verb: delete
+        restart:                  # DELETE /api/shovels/vhost/{vhost}/{name}/restart (answers 204)
+          path: /vhost/:vhost/:name/restart
+          verb: delete
+    streams:                      # the stream plugin, /api/stream/...
+      path: /stream
+      route: false
+      endpoints:
+        connections:              # GET /api/stream/connections (query: page, page_size, name, use_regex, sort, sort_reverse, columns, disable_stats, data_rates_age, data_rates_incr)
+          endpoints:
+            in_vhost:             # GET /api/stream/connections/{vhost} (query: sort, sort_reverse, columns, data_rates_age, data_rates_incr)
+              path: /:vhost
+            show:                 # GET /api/stream/connections/{vhost}/{name} (query: data_rates_age, data_rates_incr)
+              path: /:vhost/:name
+            close:                # DELETE /api/stream/connections/{vhost}/{name} (headers: X-Reason)
+              path: /:vhost/:name
+              verb: delete
+            publishers:           # GET /api/stream/connections/{vhost}/{name}/publishers (query: columns)
+              path: /:vhost/:name/publishers
+            consumers:            # GET /api/stream/connections/{vhost}/{name}/consumers (query: columns)
+              path: /:vhost/:name/consumers
+        publishers:               # GET /api/stream/publishers (query: sort, sort_reverse, columns)
+          endpoints:
+            in_vhost:             # GET /api/stream/publishers/{vhost} (query: sort, sort_reverse, columns)
+              path: /:vhost
+            of_stream:            # GET /api/stream/publishers/{vhost}/{stream} (query: sort, sort_reverse, columns)
+              path: /:vhost/:stream
+        consumers:                # GET /api/stream/consumers (query: columns)
+          endpoints:
+            in_vhost:             # GET /api/stream/consumers/{vhost} (query: columns)
+              path: /:vhost
+        tracking:                 # GET /api/stream/{vhost}/{stream}/tracking (query: type; offset or writer for type)
+          path: /:vhost/:stream/tracking
+        create_super_stream:      # PUT /api/stream/super-streams/{vhost}/{name} (json: partitions, or 'binding-keys' separated by commas; answers 204)
+          path: /super-streams/:vhost/:name
+          verb: put
+    top:                          # the top plugin
+      path: ''
+      route: false
+      endpoints:
+        processes:                # GET /api/top/{node} (query: sort, sort_reverse, row_count)
+          path: /top/:node
+        ets_tables:               # GET /api/top/ets/{node} (query: row_count)
+          path: /top/ets/:node
+        process:                  # GET /api/process/{pid} (pid: as processes gives it)
+          path: /process/:pid
+    traces:                       # GET /api/traces (query: columns)
+      endpoints:
+        on_node:                  # GET /api/traces/node/{node} (query: columns)
+          path: /node/:node
+        in_vhost:                 # GET /api/traces/{vhost} (query: columns)
+          path: /:vhost
+        in_vhost_on_node:         # GET /api/traces/node/{node}/{vhost} (query: columns)
+          path: /node/:node/:vhost
+        show:                     # GET /api/traces/{vhost}/{name}
+          path: /:vhost/:name
+        start:                    # PUT /api/traces/{vhost}/{name} (json: format (json or text), pattern, max_payload_bytes, and tracer_connection_username with tracer_connection_password, the user the trace logs in with (when not given, the one of the configuration of the plugin, guest by default); the password never comes back; answers 201)
+          path: /:vhost/:name
+          verb: put
+          default_headers:
+            Content-Type: application/json
+        stop:                     # DELETE /api/traces/{vhost}/{name}
+          path: /:vhost/:name
+          verb: delete
+        show_on_node:             # GET /api/traces/node/{node}/{vhost}/{name}
+          path: /node/:node/:vhost/:name
+        start_on_node:            # PUT /api/traces/node/{node}/{vhost}/{name} (json: as start)
+          path: /node/:node/:vhost/:name
+          verb: put
+          default_headers:
+            Content-Type: application/json
+        stop_on_node:             # DELETE /api/traces/node/{node}/{vhost}/{name}
+          path: /node/:node/:vhost/:name
+          verb: delete
+    trace_files:                  # GET /api/trace-files (query: columns)
+      path: /trace-files
+      endpoints:
+        on_node:                  # GET /api/trace-files/node/{node} (query: columns)
+          path: /node/:node
+        show:                     # GET /api/trace-files/{name} (answers text/plain)
+          path: /:name
+        delete:                   # DELETE /api/trace-files/{name}
+          path: /:name
+          verb: delete
+        show_on_node:             # GET /api/trace-files/node/{node}/{name} (answers text/plain)
+          path: /node/:node/:name
+        delete_on_node:           # DELETE /api/trace-files/node/{node}/{name}
+          path: /node/:node/:name
+          verb: delete
