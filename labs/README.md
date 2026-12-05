@@ -32,7 +32,7 @@ The run starts the services, waits until they are ready, and writes one line
 that says which gem is loaded and from where, which json, which image, and
 where the service listens:
 
-    lab rabbitmq: api_recipes 3.0.0.beta5 from /path/to/api_recipes.rb, json 3.1.0, the image of compose.yml, service at 127.0.0.1:54321, RabbitMQ 4.4.1
+    lab rabbitmq: api_recipes 3.0.0.beta7 from /path/to/api_recipes.rb, json 3.1.0, the image of compose.yml, service at 127.0.0.1:54321, RabbitMQ 4.4.1
 
 The port is a free one of your machine, on 127.0.0.1 only, and changes at every
 run. At the end the run stops the services and removes their containers,

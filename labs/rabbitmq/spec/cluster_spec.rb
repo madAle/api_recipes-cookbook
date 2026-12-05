@@ -20,6 +20,14 @@ RSpec.describe 'rabbitmq: the cluster and its nodes', :aggregate_failures do
     check('overview: columns keeps only those keys') { data(r).keys.sort == %w[node rabbitmq_version] }
   end
 
+  # The other examples reach the API at the default of api_path, api. Another
+  # path goes in the address, and this broker serves nothing there.
+  example 'overview under another api_path' do
+    endpoint = api.with(variables: { api_path: 'lab-nowhere/api' }).overview
+    check('api_path: the path given goes in the address') { URI(endpoint.url).path == '/lab-nowhere/api/overview' }
+    prepare(endpoint, expect: 404)
+  end
+
   example 'version' do
     r = call(api.version)
     check('version: a JSON string') { data(r).is_a?(String) && (!lab.fixed_image? || data(r) == '4.4.1') }

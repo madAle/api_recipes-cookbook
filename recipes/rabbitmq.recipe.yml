@@ -20,13 +20,14 @@
 # config.values = { rabbitmq: { basic_auth: { user: 'USER', pass: 'PASSWORD' },
 # variables: { host: 'rabbitmq.example.com' } } }. With the OAuth 2 plugin of
 # RabbitMQ, give authorization: 'Bearer TOKEN' in place of basic_auth. The
-# variables are host (localhost), protocol (https), port (15671) and timeout
-# (30 seconds); for a listener without TLS, protocol: 'http' and port: 15672.
+# variables are host (localhost), protocol (https), port (15671), api_path
+# (api) and timeout (30 seconds); for a listener without TLS, protocol: 'http'
+# and port: 15672.
 #
 # With management.path_prefix, or behind a proxy that serves the API under
-# another path, the calls are under PREFIX/api, which config.values cannot
-# change: a class gives it with api :rabbitmq, base_url: 'PREFIX/api', and
-# with(base_url: 'PREFIX/api') gives it to one chain.
+# another path, the calls are under PREFIX/api: give that path as the variable
+# api_path, with no slash at the start or at the end, for example
+# variables: { host: 'rabbitmq.example.com', api_path: 'rabbitmq/api' }.
 #
 # Several health checks, such as local_alarms, is_in_service and
 # virtual_hosts, answer for the node that receives the request. The credential
@@ -76,7 +77,7 @@
 rabbitmq:
   recipe:
     name: rabbitmq
-    version: 1.0.1
+    version: 1.1.0
     format: 1
     summary: RabbitMQ 4.4 HTTP API, every call of the management plugin and of the plugins that extend it
     homepage: https://www.rabbitmq.com/docs/http-api-reference
@@ -92,6 +93,9 @@ rabbitmq:
     port:
       default: 15671
       description: the port of the management listener
+    api_path:
+      default: api
+      description: the path of the API, PREFIX/api with management.path_prefix or behind a proxy, with no slash at the start or at the end
     timeout:
       default: 30
       description: seconds allowed for a whole request
@@ -99,7 +103,7 @@ rabbitmq:
   host: '{host}'
   port: '{port}'
   timeout: '{timeout}'
-  base_url: api
+  base_url: '{*api_path}'
   endpoints:
     overview:                     # GET /api/overview (query: columns, lengths_age, lengths_incr, msg_rates_age, msg_rates_incr)
     version:                      # GET /api/version (the version as a JSON string)
