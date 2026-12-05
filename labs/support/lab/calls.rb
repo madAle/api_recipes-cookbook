@@ -19,8 +19,6 @@ module Lab
 
     def names = @counts.keys
 
-    def total = @counts.values.sum
-
     def made(definition) = self.class.of(definition) & names
 
     def missed(definition) = self.class.of(definition) - names

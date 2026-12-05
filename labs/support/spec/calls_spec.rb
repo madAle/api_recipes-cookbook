@@ -30,7 +30,6 @@ RSpec.describe Lab::Calls do
     recipe = definition('demo.things', 'demo.things.show(id)', 'demo.ping')
     expect(calls.made(recipe)).to eq(['demo.things'])
     expect(calls.missed(recipe)).to eq(%w[demo.things.show demo.ping])
-    expect(calls.total).to eq(3)
     expect(calls.names).to eq(%w[demo.things demo.not-of-the-recipe])
   end
 end

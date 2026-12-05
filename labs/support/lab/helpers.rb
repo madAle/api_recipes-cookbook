@@ -10,15 +10,16 @@ module Lab
     # Declares a password that the suite makes, and returns it.
     def secret(value) = lab.secrets.add(value)
 
-    # Makes one call of the recipe and notes that it was made. Returns the
-    # response, also when the gem raised for its code. The example fails when
-    # the code is not one of expect, and when the gem refused a 2xx: a user of
-    # the recipe would get an error for a call that worked.
+    # Makes one call of the recipe and notes that it was made, and whether its
+    # request left a line in the log of the gem. Returns the response, also
+    # when the gem raised for its code. The example fails when the code is not
+    # one of expect, and when the gem refused a 2xx: a user of the recipe would
+    # get an error for a call that worked.
     def call(endpoint, expect: 200..299)
       definition = endpoint.definition
       lab.calls.record(definition.full_name)
       refused = false
-      response = begin
+      response = lab.watch_request do
         endpoint.run
       rescue ApiRecipes::ResponseCodeNotAsExpected => e
         refused = true

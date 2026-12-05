@@ -168,10 +168,23 @@ RSpec.describe Lab::Session do
       expect { session.finish(complete: false) }.to raise_error(Lab::Error, /holds a secret of the lab: number 1 of 1/)
     end
 
-    it 'fails when calls were made and the log holds no request: the check for secrets checked nothing' do
+    it 'fails when a call left no request line, even when the log holds other requests' do
       record_all(session)
+      write_request(session) # as ready: and banner: do before the first example
+      session.watch_request { :answer }
       expect { session.finish(complete: true) }
-        .to raise_error(Lab::Error, 'the log of the gem holds no request: the check for secrets checked nothing')
+        .to raise_error(Lab::Error, 'calls whose request left no line in the log of the gem (1): ' \
+                                    'the check for secrets did not see them')
+    end
+
+    it 'passes when every call left its request line' do
+      record_all(session)
+      answer = session.watch_request do
+        write_request(session)
+        :answer
+      end
+      expect(answer).to eq(:answer)
+      expect { session.finish(complete: true) }.not_to raise_error
     end
 
     it 'receives in its log what the gem writes' do
@@ -183,6 +196,7 @@ RSpec.describe Lab::Session do
     it 'reports every problem at once' do
       session.secrets.add('first-password')
       session.calls.record('demo.things')
+      session.watch_request { :answer }
       session.log.puts('first-password')
       expect { session.finish(complete: true) }.to raise_error(Lab::Error) do |error|
         expect(error.message.lines.size).to eq(3)

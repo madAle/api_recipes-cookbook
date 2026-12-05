@@ -52,6 +52,23 @@ RSpec.describe Lab::Helpers do
         .to raise_error(RSpec::Expectations::ExpectationNotMetError, /answered 204: the recipe refuses this code \(ok_code\)/)
     end
 
+    it 'notes a call whose request left no line in the log of the gem' do
+      call(endpoint(code: 200))
+      call(endpoint(code: 404, error: refusal), expect: 404)
+      expect(session.unlogged_calls).to eq(2)
+    end
+
+    it 'does not note a call whose request wrote its line in the log of the gem' do
+      logging = endpoint(code: 200)
+      answer = logging.run
+      allow(logging).to receive(:run) do
+        session.log.puts('D, DEBUG -- : POST http://127.0.0.1:51413/api/ping -> 200 (1.0ms)')
+        answer
+      end
+      call(logging)
+      expect(session.unlogged_calls).to eq(0)
+    end
+
     it 'lets any other error through' do
       broken = endpoint(error: ->(_response) { IOError.new('connection refused') })
       expect { call(broken) }.to raise_error(IOError)

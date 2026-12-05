@@ -55,7 +55,8 @@ another broker.
   this check.
 - **No secret of the lab is in the log of the gem.** The lab declares every
   password it uses, and the ones of the users that the suite makes. A run fails
-  if the log of the gem holds one of them.
+  if the log of the gem holds one of them, and also when a call left no request
+  line in that log, because then the check did not see it.
 - **The services are stopped**, whatever the two checks found.
 
 When a call does not answer what the example expects, the message shows the
@@ -164,6 +165,8 @@ The rules that keep a suite readable when it fails:
   it may fail too: read the first.
 - Every call of the recipe goes through `call`, in one file. A request that
   only prepares or checks something uses `run`.
+- A spec file never calls `ApiRecipes.configure` and never touches the logger
+  of the gem: the kit configures the gem and reads its log.
 - No fixed wait. What the service does a moment later is waited for with
   `eventually`.
 - A check on a list of the whole service looks for the items of the file, not

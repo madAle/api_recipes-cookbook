@@ -12,7 +12,7 @@ module Lab
     NAME = /\A[a-z0-9][a-z0-9_-]*\z/
     REQUEST_LINE = / -> \d{3} \(/
 
-    attr_reader :recipe, :calls, :secrets, :compose, :port, :log
+    attr_reader :recipe, :calls, :secrets, :compose, :port, :log, :unlogged_calls
 
     # recipe:  the name of the recipe, and of the folder of the lab
     # service: the Compose service that answers the requests
@@ -38,6 +38,7 @@ module Lab
       @secrets = Secrets.new(secrets)
       @calls = Calls.new
       @log = StringIO.new
+      @unlogged_calls = 0
       @compose = compose || Compose.new(project: "api-recipes-lab-#{@recipe}", file: File.join(lab_folder, 'compose.yml'),
                                         env: fixed_image? ? {} : { 'LAB_IMAGE_TAG' => @image_tag })
       @started = false
@@ -83,6 +84,16 @@ module Lab
         problems.concat(stop)
       end
       raise Error, problems.join("\n") unless problems.empty?
+    end
+
+    # Runs the block, which sends the request of one call through the gem, and
+    # counts the call when the request left no line in the log of the gem: the
+    # check for secrets would not see it. Gives what the block gives.
+    def watch_request
+      start = @log.string.bytesize
+      answer = yield
+      @unlogged_calls += 1 unless REQUEST_LINE.match?(@log.string.byteslice(start..).to_s)
+      answer
     end
 
     # The first bytes of the body of a response, with the secrets replaced and
@@ -150,8 +161,9 @@ module Lab
     def log_problems
       text = @log.string
       problems = []
-      if @calls.total.positive? && !REQUEST_LINE.match?(text)
-        problems << 'the log of the gem holds no request: the check for secrets checked nothing'
+      if @unlogged_calls.positive?
+        problems << "calls whose request left no line in the log of the gem (#{@unlogged_calls}): " \
+                    'the check for secrets did not see them'
       end
       found = @secrets.found_in(text)
       unless found.empty?
