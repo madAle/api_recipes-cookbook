@@ -24,13 +24,18 @@ describes the commands and the format.
 
 ## Recipes
 
-| Recipe | API | Credential |
-| --- | --- | --- |
-| [`github`](recipes/github.recipe.yml) | GitHub REST API: every operation, 1,281 calls | `Authorization: Bearer TOKEN`; public data needs none |
-| [`github_essentials`](recipes/github_essentials.recipe.yml) | GitHub REST API: the most used calls on users, repositories, issues, pull requests and releases, 14 calls | `Authorization: Bearer TOKEN`; public data needs none |
-| [`httpbin`](recipes/httpbin.recipe.yml) | httpbin, a service that echoes requests | none, except for `bearer` |
-| [`jsonplaceholder`](recipes/jsonplaceholder.recipe.yml) | JSONPlaceholder, a free fake REST API | none |
-| [`rabbitmq`](recipes/rabbitmq.recipe.yml) | RabbitMQ 4.4 HTTP API: every call of the management plugin and of the shovel, federation, stream, top and tracing plugins, 199 calls | user and password (`basic_auth`), or `Authorization: Bearer TOKEN` with OAuth 2 |
+| Recipe | API | Credential | Lab |
+| --- | --- | --- | --- |
+| [`github`](recipes/github.recipe.yml) | GitHub REST API: every operation, 1,281 calls | `Authorization: Bearer TOKEN`; public data needs none |  |
+| [`github_essentials`](recipes/github_essentials.recipe.yml) | GitHub REST API: the most used calls on users, repositories, issues, pull requests and releases, 14 calls | `Authorization: Bearer TOKEN`; public data needs none |  |
+| [`httpbin`](recipes/httpbin.recipe.yml) | httpbin, a service that echoes requests | none, except for `bearer` |  |
+| [`jsonplaceholder`](recipes/jsonplaceholder.recipe.yml) | JSONPlaceholder, a free fake REST API | none |  |
+| [`rabbitmq`](recipes/rabbitmq.recipe.yml) | RabbitMQ 4.4 HTTP API: every call of the management plugin and of the shovel, federation, stream, top and tracing plugins, 199 calls | user and password (`basic_auth`), or `Authorization: Bearer TOKEN` with OAuth 2 | [RabbitMQ 4.4.1, three nodes](labs/rabbitmq) |
+
+A recipe with a lab is tried against the real service: [`labs`](labs) starts
+the service in Docker, makes every call of the recipe with its parameters and
+checks what the service did. The `Lab` column says which version of the service
+that was.
 
 ## Versions
 
@@ -54,7 +59,10 @@ is now called `github_essentials`; from 2.0.0 `github` has every operation.
 3. Check it: `api_recipes check recipes/NAME.recipe.yml`. Look at what
    `api_recipes install ./recipes/NAME.recipe.yml --to /tmp/try` shows: it is
    what everyone who installs the recipe will read.
-4. Open a pull request. Say where the paths and the verbs come from: the page
+4. Optional, for a service that runs in Docker: add a lab, a suite that makes
+   every call of the recipe against the service.
+   [`labs/README.md`](labs/README.md) says how.
+5. Open a pull request. Say where the paths and the verbs come from: the page
    of the official documentation, or the OpenAPI description and its license.
 
 What is asked of a recipe:
@@ -73,7 +81,8 @@ What is asked of a recipe:
   parameters helps whoever reads the file.
 
 The CI runs `api_recipes check` on every file of `recipes`, and the examples of
-every `Usage` comment.
+every `Usage` comment. When a recipe that has a lab changes, or its lab, or the
+kit of the labs, the CI also runs that lab.
 
 ## Security
 
@@ -82,6 +91,11 @@ and `api_recipes update` show before you answer yes, and review the changes of
 the installed files in your repository as you review code. To report a recipe
 that sends requests where it should not, open an issue or write to the
 maintainers.
+
+The users, the passwords and the Erlang cookie written in the files of
+[`labs`](labs) are lab values. They belong to a service that a lab starts on
+127.0.0.1 of the machine that runs it, and removes at the end of the run. They
+are the credentials of nothing else.
 
 ## License
 

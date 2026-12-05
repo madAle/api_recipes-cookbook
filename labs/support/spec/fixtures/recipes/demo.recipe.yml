@@ -1,0 +1,26 @@
+# A recipe for the specs of the kit of the labs. It describes no real service.
+#
+# Usage:
+#
+#   demo = ApiRecipes.demo
+#   demo.things.show(1).url
+demo:
+  recipe:
+    name: demo
+    version: 1.0.0
+    format: 1
+    summary: a recipe for the specs of the kit of the labs
+    homepage: https://example.test
+  variables:
+    port:
+      default: 443
+      description: the port of the service
+  host: example.test
+  port: '{port}'
+  endpoints:
+    things:                       # GET /things
+      endpoints:
+        show:                     # GET /things/{id}
+          path: /:id
+    ping:                         # POST /ping
+      verb: post
