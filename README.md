@@ -18,7 +18,8 @@ end
 ApiRecipes.github.users.show('octocat').run
 ```
 
-Portable recipes need api_recipes 3.0.0.beta3 or later. The
+Portable recipes need api_recipes 3.0.0.beta3 or later, and a recipe with a
+`{*name}` variable, such as `rabbitmq` from 1.1.0, 3.0.0.beta7 or later. The
 [README of the gem](https://github.com/madAle/api_recipes#portable-recipes)
 describes the commands and the format.
 

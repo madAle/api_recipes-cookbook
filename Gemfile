@@ -6,7 +6,7 @@ source 'https://rubygems.org'
 # takes the gem from a checkout instead. An empty value counts as not set.
 checkout = ENV['API_RECIPES_PATH'].to_s
 if checkout.empty?
-  gem 'api_recipes', '>= 3.0.0.beta5'
+  gem 'api_recipes', '>= 3.0.0.beta7'
 else
   gem 'api_recipes', path: checkout
 end
