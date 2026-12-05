@@ -214,10 +214,10 @@ RSpec.describe Lab::Session do
   describe '#excerpt' do
     it 'cuts a body, replaces the secrets before cutting, and leaves nothing a terminal obeys' do
       session = demo_session(secrets: ['recipe-lab-password'])
-      body = "#{'x' * 290}recipe-lab-password \e[31mred‮"
+      body = "#{'x' * 290}recipe-lab-password \e[31mred\u202E"
       text = session.excerpt(body)
       expect(text).to eq("#{'x' * 290}[FILTERED]")
-      expect(session.excerpt("a\e[31mb‮c\n")).to eq('a [31mb c ')
+      expect(session.excerpt("a\e[31mb\u202Ec\n")).to eq('a [31mb c ')
     end
   end
 end
