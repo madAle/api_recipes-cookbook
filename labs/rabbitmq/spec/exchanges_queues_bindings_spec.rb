@@ -105,6 +105,29 @@ RSpec.describe 'rabbitmq: exchanges, queues, bindings and messages', :aggregate_
     check('bindings.exchange_to_queue.show: the binding') { data(r)['routing_key'] == 'lab-messaging.#' && data(r)['arguments'] == { 'x-ar' => 'yes' } }
   end
 
+  example 'bindings.exchange_to_queue.show with ~ in the routing key: props as the list gives it, then decoded' do
+    api.queues.declare(v, 'lab-messaging.tilde', json: { durable: true }).run
+    tilde = api.bindings.exchange_to_queue(v, 'amq.direct', 'lab-messaging.tilde')
+    tilde.create(json: { routing_key: 'a~b' }).run
+    props = tilde.run.data.first['properties_key']
+    check('bindings.exchange_to_queue: ~ is encoded in properties_key') { props == 'a%7Eb' }
+    call(tilde.show(props))
+    call(tilde.show('a~b'), expect: 404)
+  end
+
+  # A defect of RabbitMQ 4.4.1: the binding is made, and the lists that hold it
+  # answer 500 until the queue is deleted.
+  example 'bindings with ~ in the routing key and arguments: RabbitMQ 4.4.1 answers 500, and so do the lists that hold it' do
+    tilde = api.bindings.exchange_to_queue(v, 'amq.direct', 'lab-messaging.tilde')
+    call(tilde.create(json: { routing_key: 'a~b', arguments: { 'x-ar' => 'yes' } }), expect: 500)
+    call(tilde, expect: 500)
+    call(api.bindings.in_vhost(v), expect: 500)
+    call(api.bindings, expect: 500)
+  ensure
+    quietly { api.queues.delete(v, 'lab-messaging.tilde').run }
+    check('bindings.in_vhost: answers again once the queue is gone') { eventually { api.bindings.in_vhost(v).run.code == 200 } }
+  end
+
   example 'bindings.exchange_to_exchange' do
     r = call(api.bindings.exchange_to_exchange(v, 'lab-messaging.in', 'lab-messaging.fan'))
     state[:e_props] = data(r)&.first&.fetch('properties_key')

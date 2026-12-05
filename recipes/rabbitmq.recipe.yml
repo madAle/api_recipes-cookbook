@@ -23,10 +23,25 @@
 # variables are host (localhost), protocol (https), port (15671) and timeout
 # (30 seconds); for a listener without TLS, protocol: 'http' and port: 15672.
 #
+# With management.path_prefix, or behind a proxy that serves the API under
+# another path, the calls are under PREFIX/api, which config.values cannot
+# change: a class gives it with api :rabbitmq, base_url: 'PREFIX/api', and
+# with(base_url: 'PREFIX/api') gives it to one chain.
+#
+# Several health checks, such as local_alarms, is_in_service and
+# virtual_hosts, answer for the node that receives the request. The credential
+# of config.values goes only to the host it was given for, so to ask another
+# node give its host and the credential in the same with:
+# rabbitmq.with(variables: { host: 'NODE' }, basic_auth: { user: 'USER', pass:
+# 'PASSWORD' }).health_checks.local_alarms.run.code.
+#
 # A virtual host, a queue or an exchange is given by its name, '/' included,
-# which is sent as %2F. For each name with a '/' the gem logs a warning meant
-# for code written for api_recipes 2.x: config.upgrade_warnings = false turns
-# it off.
+# which is sent as %2F. The props of a binding is its properties_key as the
+# list of bindings gives it, already encoded (orders.%23 for orders.#): give
+# it as it is. Decoded, a routing key with ~ is not found (404). For each name
+# with a '/', and for props that hold a %, the gem logs a warning meant for
+# code written for api_recipes 2.x: config.upgrade_warnings = false turns it
+# off.
 #
 # The parameters written beside a call go in params. With page, a list answers
 # with an object that holds the list in items, and name with use_regex filters
@@ -37,11 +52,17 @@
 # Seen in RabbitMQ 4.4.1: vhosts with page answers 500, and ignores columns.
 # The answers about traces repeat some keys, such as format and pattern: json 3
 # refuses them, so response.data fails there. Read those answers with
-# JSON.parse(response.body.to_s, allow_duplicate_key: true).
+# JSON.parse(response.body.to_s, allow_duplicate_key: true). A binding with ~
+# in its routing key and with arguments is made, but the call answers 500, and
+# so does every list that holds it, /api/bindings included.
 #
-# Left out on purpose: GET and POST of /api/auth/hash_password/{password},
-# which put the password in the address, and GET of /api/auth/hash_password
-# (hash_password sends the password in the body);
+# The recipe has every call that the reference served by the broker documents,
+# queues.action included although RabbitMQ 4.4 supports no action, and the
+# other calls of the dispatchers that do what they say. Left out on purpose,
+# and none of them in the reference: GET and POST of
+# /api/auth/hash_password/{password}, which put the password in the address,
+# and GET of /api/auth/hash_password (hash_password sends the password in the
+# body);
 # GET of /api/vhosts/{name}/deletion/protection, which answers 500 (vhosts.show
 # says protected_from_deletion); DELETE of the lists of federation links,
 # which answers 500; GET of the restart addresses of shovels and federation
@@ -55,7 +76,7 @@
 rabbitmq:
   recipe:
     name: rabbitmq
-    version: 1.0.0
+    version: 1.0.1
     format: 1
     summary: RabbitMQ 4.4 HTTP API, every call of the management plugin and of the plugins that extend it
     homepage: https://www.rabbitmq.com/docs/http-api-reference
@@ -220,9 +241,9 @@ rabbitmq:
             create:               # POST /api/bindings/{vhost}/e/{source}/q/{destination} (json: routing_key, arguments; without a body answers 415, so send json: {} at least; answers 201 and Location ends with the props of the binding)
               path: ''
               verb: post
-            show:                 # GET /api/bindings/{vhost}/e/{source}/q/{destination}/{props} (props: properties_key of the binding)
+            show:                 # GET /api/bindings/{vhost}/e/{source}/q/{destination}/{props} (props: properties_key of the binding, as the list gives it)
               path: /:props
-            delete:               # DELETE /api/bindings/{vhost}/e/{source}/q/{destination}/{props} (props: properties_key of the binding)
+            delete:               # DELETE /api/bindings/{vhost}/e/{source}/q/{destination}/{props} (props: properties_key of the binding, as the list gives it)
               path: /:props
               verb: delete
         exchange_to_exchange:     # GET /api/bindings/{vhost}/e/{source}/e/{destination} (query: sort, sort_reverse, columns)
@@ -231,9 +252,9 @@ rabbitmq:
             create:               # POST /api/bindings/{vhost}/e/{source}/e/{destination} (json: routing_key, arguments; json: {} at least)
               path: ''
               verb: post
-            show:                 # GET /api/bindings/{vhost}/e/{source}/e/{destination}/{props} (props: properties_key of the binding)
+            show:                 # GET /api/bindings/{vhost}/e/{source}/e/{destination}/{props} (props: properties_key of the binding, as the list gives it)
               path: /:props
-            delete:               # DELETE /api/bindings/{vhost}/e/{source}/e/{destination}/{props} (props: properties_key of the binding)
+            delete:               # DELETE /api/bindings/{vhost}/e/{source}/e/{destination}/{props} (props: properties_key of the binding, as the list gives it)
               path: /:props
               verb: delete
     vhosts:                       # GET /api/vhosts (query: sort, sort_reverse, disable_stats, msg_rates_age, msg_rates_incr, data_rates_age, data_rates_incr; with page RabbitMQ 4.4.1 answers 500; columns is ignored)
