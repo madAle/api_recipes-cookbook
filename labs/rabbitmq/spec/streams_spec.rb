@@ -10,7 +10,7 @@ RSpec.describe 'rabbitmq: stream connections, publishers, consumers and super st
 
   before(:context) do
     client = stream_client
-    raise "compose.yml and this file disagree on the stream client: #{client}" unless client[:user] == 'lab-streams-stream' && client[:vhost] == v
+    raise "compose.yml and this file disagree on the stream client: #{client.slice(:user, :vhost)}" unless client[:user] == 'lab-streams-stream' && client[:vhost] == v
     api.vhosts.create_or_update(v).run
     api.users.create_or_update(client[:user], json: { password: secret(client[:password]), tags: '' }).run
     api.permissions.set(v, client[:user], json: { configure: '.*', write: '.*', read: '.*' }).run
