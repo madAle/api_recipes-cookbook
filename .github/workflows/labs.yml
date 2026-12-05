@@ -1,0 +1,103 @@
+name: Labs
+# Tries a recipe against its service, started in Docker on the runner.
+# No secret is used, and a pull request from a fork gets none: the passwords
+# in labs/ are lab values of a service that lives for the time of the job.
+on:
+  push:
+    branches: [main]
+    paths:
+      - recipes/rabbitmq.recipe.yml
+      - labs/rabbitmq/**
+      - labs/support/**
+      - Gemfile
+      - .github/workflows/labs.yml
+  pull_request:
+    paths:
+      - recipes/rabbitmq.recipe.yml
+      - labs/rabbitmq/**
+      - labs/support/**
+      - Gemfile
+      - .github/workflows/labs.yml
+  schedule:
+    # Every Monday: the newest RabbitMQ 4 image, and the gem from its develop
+    # branch. A red run blocks nothing: it says that one of the two changed.
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      run:
+        description: What the rabbitmq lab runs with
+        type: choice
+        default: published
+        options:
+          - published
+          - newest-image
+          - gem-develop
+permissions:
+  contents: read
+jobs:
+  kit:
+    name: The kit of the labs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - run: bundle install
+      - run: bundle exec rspec labs/support/spec
+  rabbitmq:
+    name: rabbitmq (${{ matrix.run }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # published: the image of compose.yml and the gem from RubyGems.
+        # newest-image: the newest RabbitMQ 4 image. gem-develop: the gem from
+        # its develop branch. The weekly run makes the last two, as two jobs.
+        run: ${{ fromJSON(github.event_name == 'schedule' && '["newest-image","gem-develop"]' || github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.run) || '["published"]') }}
+    env:
+      # An empty value counts as not set, for Compose, for the Gemfile and for the kit.
+      LAB_IMAGE_TAG: ${{ matrix.run == 'newest-image' && '4-management' || '' }}
+      API_RECIPES_PATH: ${{ matrix.run == 'gem-develop' && format('{0}/api_recipes', github.workspace) || '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The gem from its develop branch
+        if: matrix.run == 'gem-develop'
+        uses: actions/checkout@v7
+        with:
+          repository: madAle/api_recipes
+          ref: develop
+          path: api_recipes
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - run: bundle install
+      - name: What Docker holds before the lab
+        run: |
+          docker version --format 'Docker {{.Server.Version}}'
+          docker compose version
+          docker ps --all --format '{{.Names}}' | sort > "$RUNNER_TEMP/containers-before"
+          docker network ls --format '{{.Name}}' | sort > "$RUNNER_TEMP/networks-before"
+          docker volume ls --quiet | sort > "$RUNNER_TEMP/volumes-before"
+      - name: The lab
+        run: bundle exec rspec labs/rabbitmq/spec
+      - name: Stop the lab, whatever happened
+        if: always()
+        run: docker compose -p api-recipes-lab-rabbitmq -f labs/rabbitmq/compose.yml --profile '*' down --volumes --remove-orphans
+      - name: Nothing of the lab is left
+        if: always()
+        run: |
+          test -f "$RUNNER_TEMP/volumes-before" || exit 0
+          project=label=com.docker.compose.project=api-recipes-lab-rabbitmq
+          left=$(docker ps --all --quiet --filter "$project"; docker network ls --quiet --filter "$project"; docker volume ls --quiet --filter "$project")
+          if [ -n "$left" ]; then echo "Left of the Compose project of the lab: $left"; exit 1; fi
+          docker ps --all --format '{{.Names}}' | sort | diff "$RUNNER_TEMP/containers-before" -
+          docker network ls --format '{{.Name}}' | sort | diff "$RUNNER_TEMP/networks-before" -
+          docker volume ls --quiet | sort | diff "$RUNNER_TEMP/volumes-before" -
