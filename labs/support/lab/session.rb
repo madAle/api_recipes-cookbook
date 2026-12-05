@@ -59,12 +59,13 @@ module Lab
     # What before(:suite) does.
     def start
       unless @compose.available?
-        raise Error, "the #{@recipe} lab needs Docker with Compose: 'docker compose version' did not answer. " \
+        raise Error, "the #{@recipe} lab needs Docker with Compose, and Docker running: 'docker compose ls' did not answer. " \
                      'Start Docker and run again.'
       end
 
-      @started = true
+      # A cleanup that failed started nothing: the end of the run has nothing to stop.
       @compose.down
+      @started = true
       @compose.up
       @port = @compose.port(@service, @container_port)
       configure

@@ -43,8 +43,10 @@ module Lab
       ['docker', 'compose', '-p', @project, '-f', @file, *(profile ? ['--profile', profile.to_s] : []), *args.map(&:to_s)]
     end
 
+    # True when Compose answers and so does the Docker daemon: `docker compose
+    # version` answers also when the daemon is not running.
     def available?
-      @runner.call(@env, %w[docker compose version]).last
+      @runner.call(@env, %w[docker compose ls --quiet]).last
     end
 
     # Starts the services that have no profile and waits until they are healthy.

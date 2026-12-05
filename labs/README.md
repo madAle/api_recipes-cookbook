@@ -13,7 +13,7 @@ A lab is optional: a recipe without one is checked as every recipe is, by
 
 ## What you need
 
-- Docker with Compose: `docker compose version` must answer.
+- Docker with Compose, and Docker running: `docker compose ls` must answer.
 - Ruby and Bundler. The CI uses Ruby 3.4.
 
 From the root of the repository:

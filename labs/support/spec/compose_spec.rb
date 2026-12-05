@@ -83,11 +83,18 @@ RSpec.describe Lab::Compose do
     expect { compose.up }.to raise_error(Lab::Error, /docker compose up failed:\nline 1\nno such image/)
   end
 
-  it 'says whether Docker with Compose answers' do
+  it 'says whether Docker with Compose answers, its daemon included' do
     expect(compose.available?).to be(true)
-    expect(argv).to eq([%w[docker compose version]])
+    expect(argv).to eq([%w[docker compose ls --quiet]])
     down = described_class.new(project: 'demo', file: 'compose.yml', runner: ->(_env, _argv) { ['Cannot connect', false] })
     expect(down.available?).to be(false)
+  end
+
+  it 'is not available when Compose answers and the daemon does not' do
+    no_daemon = lambda do |_env, words|
+      words.include?('version') ? ['Docker Compose version v2.40.0', true] : ['Cannot connect to the Docker daemon', false]
+    end
+    expect(described_class.new(project: 'demo', file: 'compose.yml', runner: no_daemon).available?).to be(false)
   end
 
   it 'takes a program that is not installed as a failure, not as an error' do

@@ -83,6 +83,14 @@ RSpec.describe Lab::Session do
       expect(fake_compose.asked).to eq([:available?])
     end
 
+    it 'fails, and leaves nothing to stop at the end, when the cleanup before the start fails' do
+      fake_compose.fail_down = true
+      session = demo_session
+      expect { session.start }.to raise_error(Lab::Error, 'docker compose down failed')
+      expect { session.finish(complete: true) }.not_to raise_error
+      expect(fake_compose.asked).to eq([:available?, :down])
+    end
+
     it 'waits until the lab says that the service is ready' do
       answers = [false, false, true]
       session = demo_session(ready: ->(_api) { answers.shift })
