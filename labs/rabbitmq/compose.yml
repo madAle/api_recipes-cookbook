@@ -1,0 +1,59 @@
+# The services of the rabbitmq lab: three RabbitMQ nodes in a cluster, and a
+# stream client that the suite starts when it needs one. Everything here is a
+# lab value of a service that lives on this machine for the time of a run.
+name: api-recipes-lab-rabbitmq
+
+x-node: &node
+  # LAB_IMAGE_TAG picks another tag for one run. The fixed tag says which
+  # RabbitMQ the recipe is checked against.
+  image: rabbitmq:${LAB_IMAGE_TAG:-4.4.1-management}
+  entrypoint: ["/lab/start.sh"]
+  volumes:
+    - ./enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+    - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    - ./start.sh:/lab/start.sh:ro
+  healthcheck:
+    test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_listener", "15672"]
+    interval: 2s
+    timeout: 10s
+    retries: 90
+
+services:
+  rmq1:
+    <<: *node
+    hostname: rmq1
+    ports:
+      # A free port of this machine, on 127.0.0.1 only. The suite asks Compose which.
+      - "127.0.0.1::15672"
+  rmq2:
+    <<: *node
+    hostname: rmq2
+  rmq3:
+    <<: *node
+    hostname: rmq3
+
+  # Started by spec/streams_spec.rb, which makes this user first. The user,
+  # the password and the virtual host are written here only: the spec reads
+  # them from this file.
+  stream-client:
+    image: pivotalrabbitmq/stream-perf-test@sha256:a9e58e24e5375cb04ab213009bf893efaa6616d02898c6f8a2a0399b60801fa1
+    profiles: [clients]
+    command:
+      - --uris
+      - rabbitmq-stream://lab-streams-stream:lab-streams-stream-password@rmq1:5552/lab-streams-v1
+      - --producers
+      - "1"
+      - --consumers
+      - "1"
+      - --rate
+      - "20"
+      - --streams
+      - lab-streams.perf
+      - --producer-names
+      - lab-streams-producer-%s-%d
+      - --consumer-names
+      - lab-streams-consumer-%s-%d
+      - --store-every
+      - "10"
+      - --time
+      - "900"
