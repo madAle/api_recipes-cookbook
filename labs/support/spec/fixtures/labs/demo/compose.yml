@@ -1,0 +1,3 @@
+# Never run: the specs of the kit start no service.
+name: api-recipes-lab-demo
+services: {}
