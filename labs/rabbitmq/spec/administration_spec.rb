@@ -82,10 +82,21 @@ RSpec.describe 'rabbitmq: feature flags, authentication attempts, login, statist
     check('top.processes: processes', data(r)) { data(r)['processes'].is_a?(Array) }
   end
 
-  example 'top.processes with sort, sort_reverse and row_count' do
-    r = call(api.top.processes(n1, params: { sort: 'memory', sort_reverse: true, row_count: 3 }))
+  # The top plugin lists the largest first by default; sort_reverse=true
+  # reverses that order, so the smallest come first.
+  example 'top.processes with sort and row_count: the largest first' do
+    r = call(api.top.processes(n1, params: { sort: 'memory', row_count: 3 }))
     state[:procs] = data(r)&.fetch('processes')
     check('top.processes: three, the largest first') { state[:procs].size == 3 && state[:procs].map { |p| p['memory'] } == state[:procs].map { |p| p['memory'] }.sort.reverse }
+  end
+
+  example 'top.processes with sort, sort_reverse and row_count: the smallest first' do
+    r = call(api.top.processes(n1, params: { sort: 'memory', sort_reverse: true, row_count: 3 }))
+    smallest = data(r)&.fetch('processes')
+    check('top.processes: three, the smallest first, smaller than the largest') do
+      sizes = smallest.map { |p| p['memory'] }
+      smallest.size == 3 && sizes == sizes.sort && sizes.last < state[:procs].first['memory']
+    end
   end
 
   example 'top.ets_tables with row_count' do
