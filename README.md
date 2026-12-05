@@ -30,7 +30,7 @@ describes the commands and the format.
 | [`github_essentials`](recipes/github_essentials.recipe.yml) | GitHub REST API: the most used calls on users, repositories, issues, pull requests and releases, 14 calls | `Authorization: Bearer TOKEN`; public data needs none |
 | [`httpbin`](recipes/httpbin.recipe.yml) | httpbin, a service that echoes requests | none, except for `bearer` |
 | [`jsonplaceholder`](recipes/jsonplaceholder.recipe.yml) | JSONPlaceholder, a free fake REST API | none |
-| [`rabbitmq`](recipes/rabbitmq.recipe.yml) | RabbitMQ HTTP API: every call of the management plugin and of the shovel, federation, stream, top and tracing plugins, 199 calls | user and password (`basic_auth`), or `Authorization: Bearer TOKEN` with OAuth 2 |
+| [`rabbitmq`](recipes/rabbitmq.recipe.yml) | RabbitMQ 4.4 HTTP API: every call of the management plugin and of the shovel, federation, stream, top and tracing plugins, 199 calls | user and password (`basic_auth`), or `Authorization: Bearer TOKEN` with OAuth 2 |
 
 ## Versions
 

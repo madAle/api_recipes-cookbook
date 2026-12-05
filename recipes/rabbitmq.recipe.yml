@@ -57,7 +57,7 @@ rabbitmq:
     name: rabbitmq
     version: 1.0.0
     format: 1
-    summary: RabbitMQ HTTP API, every call of the management plugin and of the plugins that extend it
+    summary: RabbitMQ 4.4 HTTP API, every call of the management plugin and of the plugins that extend it
     homepage: https://www.rabbitmq.com/docs/http-api-reference
   auth:
     type: basic
