@@ -22,18 +22,18 @@ RSpec.describe 'rabbitmq: policies, operator policies, limits of a virtual host 
 
   example 'policies.show' do
     r = call(api.policies.show(v, 'lab-policies-pol'))
-    check('policies.show: the definition', data(r)) { data(r).dig('definition', 'max-length') == 100 }
+    check('policies.show: the definition') { data(r).dig('definition', 'max-length') == 100 }
     check('policies: applied to the queue') { eventually { api.queues.show(v, 'lab-policies.q1').run.data['policy'] == 'lab-policies-pol' } }
   end
 
   example 'policies.in_vhost' do
     r = call(api.policies.in_vhost(v))
-    check('policies.in_vhost: one', data(r)) { names(data(r)) == ['lab-policies-pol'] }
+    check('policies.in_vhost: one') { names(data(r)) == ['lab-policies-pol'] }
   end
 
   example 'policies' do
     r = call(api.policies)
-    check('policies: the list holds it', data(r)) { names(data(r)).include?('lab-policies-pol') }
+    check('policies: the list holds it') { names(data(r)).include?('lab-policies-pol') }
   end
 
   example 'policies.clear' do
@@ -46,18 +46,18 @@ RSpec.describe 'rabbitmq: policies, operator policies, limits of a virtual host 
 
   example 'operator_policies.show' do
     r = call(api.operator_policies.show(v, 'lab-policies-op'))
-    check('operator_policies.show: the definition', data(r)) { data(r).dig('definition', 'max-length') == 1000 }
+    check('operator_policies.show: the definition') { data(r).dig('definition', 'max-length') == 1000 }
     check('operator_policies: applied to the queue') { eventually { api.queues.show(v, 'lab-policies.q1').run.data['operator_policy'] == 'lab-policies-op' } }
   end
 
   example 'operator_policies.in_vhost' do
     r = call(api.operator_policies.in_vhost(v))
-    check('operator_policies.in_vhost: one', data(r)) { names(data(r)) == ['lab-policies-op'] }
+    check('operator_policies.in_vhost: one') { names(data(r)) == ['lab-policies-op'] }
   end
 
   example 'operator_policies' do
     r = call(api.operator_policies)
-    check('operator_policies: the list holds it', data(r)) { names(data(r)).include?('lab-policies-op') }
+    check('operator_policies: the list holds it') { names(data(r)).include?('lab-policies-op') }
   end
 
   example 'operator_policies.clear' do
@@ -70,12 +70,12 @@ RSpec.describe 'rabbitmq: policies, operator policies, limits of a virtual host 
 
   example 'vhost_limits.of_vhost' do
     r = call(api.vhost_limits.of_vhost(v))
-    check('vhost_limits.of_vhost: the limit', data(r)) { data(r).first.dig('value', 'max-queues') == 100 }
+    check('vhost_limits.of_vhost: the limit') { data(r).first.dig('value', 'max-queues') == 100 }
   end
 
   example 'vhost_limits' do
     r = call(api.vhost_limits)
-    check('vhost_limits: the list holds it', data(r)) { data(r).any? { |l| l['vhost'] == v } }
+    check('vhost_limits: the list holds it') { data(r).any? { |l| l['vhost'] == v } }
   end
 
   example 'vhost_limits.clear' do
@@ -88,12 +88,12 @@ RSpec.describe 'rabbitmq: policies, operator policies, limits of a virtual host 
 
   example 'global_parameters.show' do
     r = call(api.global_parameters.show('lab-policies_param'))
-    check('global_parameters.show: the value', data(r)) { data(r)['value'] == { 'a' => 1 } }
+    check('global_parameters.show: the value') { data(r)['value'] == { 'a' => 1 } }
   end
 
   example 'global_parameters' do
     r = call(api.global_parameters)
-    check('global_parameters: the list holds it', data(r)) { names(data(r)).include?('lab-policies_param') }
+    check('global_parameters: the list holds it') { names(data(r)).include?('lab-policies_param') }
   end
 
   example 'global_parameters.clear' do

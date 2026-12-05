@@ -20,7 +20,7 @@ RSpec.describe 'rabbitmq: the members of a quorum queue', :aggregate_failures do
   example 'queues.quorum.status' do
     members = eventually { m = api.queues.quorum.status(v, 'lab-quorum.qq').run.data; m.size == 2 && m }
     r = call(api.queues.quorum.status(v, 'lab-quorum.qq'))
-    check('queues.quorum.status: two members', data(r)) { data(r).size == 2 }
+    check('queues.quorum.status: two members') { data(r).size == 2 }
     state[:third] = ([n1, n2, n3] - Array(members).map { |m| m['Node Name'] }).first
   end
 

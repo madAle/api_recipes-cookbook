@@ -12,22 +12,22 @@ RSpec.describe 'rabbitmq: the cluster and its nodes', :aggregate_failures do
 
   example 'overview' do
     r = call(api.overview)
-    check('overview: the version of the broker and a cluster name', data(r)) { (!lab.fixed_image? || data(r)['rabbitmq_version'] == '4.4.1') && data(r)['cluster_name'] }
+    check('overview: the version of the broker and a cluster name') { (!lab.fixed_image? || data(r)['rabbitmq_version'] == '4.4.1') && data(r)['cluster_name'] }
   end
 
   example 'overview with columns' do
     r = call(api.overview(params: { columns: 'rabbitmq_version,node' }))
-    check('overview: columns keeps only those keys', data(r)) { data(r).keys.sort == %w[node rabbitmq_version] }
+    check('overview: columns keeps only those keys') { data(r).keys.sort == %w[node rabbitmq_version] }
   end
 
   example 'version' do
     r = call(api.version)
-    check('version: a JSON string', data(r)) { data(r).is_a?(String) && (!lab.fixed_image? || data(r) == '4.4.1') }
+    check('version: a JSON string') { data(r).is_a?(String) && (!lab.fixed_image? || data(r) == '4.4.1') }
   end
 
   example 'whoami' do
     r = call(api.whoami)
-    check('whoami: the user of the credential', data(r)) { data(r)['name'] == admin }
+    check('whoami: the user of the credential') { data(r)['name'] == admin }
   end
 
   example 'cluster_name' do
@@ -42,12 +42,12 @@ RSpec.describe 'rabbitmq: the cluster and its nodes', :aggregate_failures do
 
   example 'extensions' do
     r = call(api.extensions)
-    check('extensions: the plugins with a page of their own', data(r)) { JSON.generate(data(r)).include?('shovel.js') }
+    check('extensions: the plugins with a page of their own') { JSON.generate(data(r)).include?('shovel.js') }
   end
 
   example 'ui_init' do
     r = call(api.ui_init)
-    check('ui_init: settings, vhosts and nodes', data(r)) { %w[settings vhosts nodes].all? { |k| data(r).key?(k) } }
+    check('ui_init: settings, vhosts and nodes') { %w[settings vhosts nodes].all? { |k| data(r).key?(k) } }
   end
 
   example 'effective_config' do
@@ -57,17 +57,17 @@ RSpec.describe 'rabbitmq: the cluster and its nodes', :aggregate_failures do
 
   example 'nodes' do
     r = call(api.nodes)
-    check('nodes: three nodes', data(r)) { names(data(r)).sort == [n1, n2, n3] }
+    check('nodes: three nodes') { names(data(r)).sort == [n1, n2, n3] }
   end
 
   example 'nodes.show' do
     r = call(api.nodes.show(n1))
-    check('nodes.show: no memory without the parameter', data(r)) { data(r)['name'] == n1 && !data(r).key?('memory') }
+    check('nodes.show: no memory without the parameter') { data(r)['name'] == n1 && !data(r).key?('memory') }
   end
 
   example 'nodes.show with memory and binary' do
     r = call(api.nodes.show(n1, params: { memory: true, binary: true }))
-    check('nodes.show: memory=true and binary=true add them', data(r)) { data(r)['memory'].is_a?(Hash) && data(r)['binary'].is_a?(Hash) }
+    check('nodes.show: memory=true and binary=true add them') { data(r)['memory'].is_a?(Hash) && data(r)['binary'].is_a?(Hash) }
   end
 
   example 'nodes.show with node_stats_age' do
@@ -75,36 +75,36 @@ RSpec.describe 'rabbitmq: the cluster and its nodes', :aggregate_failures do
     # its statistics every few seconds.
     eventually { api.nodes.show(n1, params: { node_stats_age: 60, node_stats_incr: 5 }).run.data.dig('mem_used_details', 'samples').is_a?(Array) }
     r = call(api.nodes.show(n1, params: { node_stats_age: 60, node_stats_incr: 5 }))
-    check('nodes.show: node_stats_age gives samples', data(r)) { data(r).dig('mem_used_details', 'samples').is_a?(Array) }
+    check('nodes.show: node_stats_age gives samples') { data(r).dig('mem_used_details', 'samples').is_a?(Array) }
   end
 
   example 'nodes.memory' do
     r = call(api.nodes.memory(n2))
-    check('nodes.memory: bytes by category', data(r)) { data(r).dig('memory', 'total').is_a?(Hash) }
+    check('nodes.memory: bytes by category') { data(r).dig('memory', 'total').is_a?(Hash) }
   end
 
   example 'nodes.memory_relative' do
     r = call(api.nodes.memory_relative(n2))
-    check('nodes.memory_relative: percentages, total 100', data(r)) { data(r).dig('memory', 'total') == 100 }
+    check('nodes.memory_relative: percentages, total 100') { data(r).dig('memory', 'total') == 100 }
   end
 
   example 'nodes.ets_memory' do
     r = call(api.nodes.ets_memory(n3))
-    check('nodes.ets_memory: bytes by table', data(r)) { data(r).dig('ets_tables_memory', 'total').to_i > 100 }
+    check('nodes.ets_memory: bytes by table') { data(r).dig('ets_tables_memory', 'total').to_i > 100 }
   end
 
   example 'nodes.ets_memory_relative' do
     r = call(api.nodes.ets_memory_relative(n3))
-    check('nodes.ets_memory_relative: total is 100', data(r)) { data(r).dig('ets_tables_memory', 'total') == 100 }
+    check('nodes.ets_memory_relative: total is 100') { data(r).dig('ets_tables_memory', 'total') == 100 }
   end
 
   example 'nodes.ets_memory_filtered' do
     r = call(api.nodes.ets_memory_filtered(n3, 'management'))
-    check('nodes.ets_memory_filtered: the tables of the management plugin', data(r)) { data(r)['ets_tables_memory'].keys.any? { |k| k.include?('stats') } }
+    check('nodes.ets_memory_filtered: the tables of the management plugin') { data(r)['ets_tables_memory'].keys.any? { |k| k.include?('stats') } }
   end
 
   example 'nodes.ets_memory_filtered_relative' do
     r = call(api.nodes.ets_memory_filtered_relative(n3, 'management'))
-    check('nodes.ets_memory_filtered_relative: total is 100', data(r)) { data(r).dig('ets_tables_memory', 'total') == 100 }
+    check('nodes.ets_memory_filtered_relative: total is 100') { data(r).dig('ets_tables_memory', 'total') == 100 }
   end
 end

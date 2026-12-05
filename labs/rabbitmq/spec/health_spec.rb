@@ -32,12 +32,12 @@ RSpec.describe 'rabbitmq: health checks', :aggregate_failures do
 
   example 'health_checks.node_is_quorum_critical' do
     r = call(api.health_checks.node_is_quorum_critical, expect: [200, 503])
-    check('health_checks.node_is_quorum_critical: an answer', data(r)) { %w[ok failed].include?(data(r)['status']) }
+    check('health_checks.node_is_quorum_critical: an answer') { %w[ok failed].include?(data(r)['status']) }
   end
 
   example 'health_checks.port_listener on a closed port' do
     r = call(api.health_checks.port_listener(1), expect: 503)
-    check('health_checks.port_listener: failed', data(r)) { data(r)['status'] == 'failed' }
+    check('health_checks.port_listener: failed') { data(r)['status'] == 'failed' }
   end
 
   example 'health_checks.protocol_listener of an unknown protocol' do
@@ -46,16 +46,16 @@ RSpec.describe 'rabbitmq: health checks', :aggregate_failures do
 
   example 'node_health_check' do
     r = call(api.node_health_check)
-    check('node_health_check: ok', data(r)) { data(r)['status'] == 'ok' }
+    check('node_health_check: ok') { data(r)['status'] == 'ok' }
   end
 
   example 'node_health_check.on_node' do
     r = call(api.node_health_check.on_node(n2))
-    check('node_health_check.on_node: ok', data(r)) { data(r)['status'] == 'ok' }
+    check('node_health_check.on_node: ok') { data(r)['status'] == 'ok' }
   end
 
   example 'aliveness_test' do
     r = call(api.aliveness_test(v))
-    check('aliveness_test: ok', data(r)) { data(r)['status'] == 'ok' }
+    check('aliveness_test: ok') { data(r)['status'] == 'ok' }
   end
 end

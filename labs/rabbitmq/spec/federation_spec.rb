@@ -27,23 +27,23 @@ RSpec.describe 'rabbitmq: federation links', :aggregate_failures do
     prepare(api.policies.set(v, 'lab-federation-fed', json: { pattern: '^lab-federation\.fed$', definition: { 'federation-upstream-set' => 'all' }, 'apply-to' => 'exchanges' }), expect: 201)
     state[:link] = eventually { api.federation_links.in_vhost(v).run.data.find { |l| l['upstream'] == 'lab-federation-up' && l['status'] == 'running' } }
     r = call(api.federation_links)
-    check('federation_links: both upstreams', data(r)) { data(r).select { |l| l['vhost'] == v }.map { |l| l['upstream'] }.sort == %w[lab-federation-down lab-federation-up] }
+    check('federation_links: both upstreams') { data(r).select { |l| l['vhost'] == v }.map { |l| l['upstream'] }.sort == %w[lab-federation-down lab-federation-up] }
   end
 
   example 'federation_links.in_vhost' do
     r = call(api.federation_links.in_vhost(v))
-    check('federation_links.in_vhost: one running', data(r)) { data(r).any? { |l| l['status'] == 'running' } }
+    check('federation_links.in_vhost: one running') { data(r).any? { |l| l['status'] == 'running' } }
     check('federation_links: the link that cannot connect is down') { eventually { api.federation_links.down.run.data.any? { |l| l['vhost'] == v && l['upstream'] == 'lab-federation-down' } } }
   end
 
   example 'federation_links.down' do
     r = call(api.federation_links.down)
-    check('federation_links.down: of this virtual host, only the one that cannot connect', data(r)) { data(r).select { |l| l['vhost'] == v }.map { |l| l['upstream'] } == ['lab-federation-down'] }
+    check('federation_links.down: of this virtual host, only the one that cannot connect') { data(r).select { |l| l['vhost'] == v }.map { |l| l['upstream'] } == ['lab-federation-down'] }
   end
 
   example 'federation_links.down_in_vhost' do
     r = call(api.federation_links.down_in_vhost(v))
-    check('federation_links.down_in_vhost: the same', data(r)) { data(r).map { |l| l['upstream'] } == ['lab-federation-down'] }
+    check('federation_links.down_in_vhost: the same') { data(r).map { |l| l['upstream'] } == ['lab-federation-down'] }
   end
 
   example 'federation_links.restart' do

@@ -26,22 +26,22 @@ RSpec.describe 'rabbitmq: feature flags, authentication attempts, login, statist
 
   example 'deprecated_features' do
     r = call(api.deprecated_features)
-    check('deprecated_features: a list', data(r)) { data(r).is_a?(Array) && !data(r).empty? }
+    check('deprecated_features: a list') { data(r).is_a?(Array) && !data(r).empty? }
   end
 
   example 'deprecated_features.used' do
     r = call(api.deprecated_features.used)
-    check('deprecated_features.used: a list', data(r)) { data(r).is_a?(Array) }
+    check('deprecated_features.used: a list') { data(r).is_a?(Array) }
   end
 
   example 'auth.attempts' do
     r = call(api.auth.attempts(n1))
-    check('auth.attempts: by protocol', data(r)) { data(r).any? { |a| a['protocol'] == 'http' && a['auth_attempts'].to_i.positive? } }
+    check('auth.attempts: by protocol') { data(r).any? { |a| a['protocol'] == 'http' && a['auth_attempts'].to_i.positive? } }
   end
 
   example 'auth.attempts_by_source' do
     r = call(api.auth.attempts_by_source(n1))
-    check('auth.attempts_by_source: a list', data(r)) { data(r).is_a?(Array) }
+    check('auth.attempts_by_source: a list') { data(r).is_a?(Array) }
   end
 
   example 'auth.clear_attempts' do
@@ -54,7 +54,7 @@ RSpec.describe 'rabbitmq: feature flags, authentication attempts, login, statist
 
   example 'login' do
     r = call(api.login(form: { username: 'lab-admin-u1', password: password('lab-admin-u1') }))
-    check('login: a token and the user', data(r)) { data(r).dig('user', 'name') == 'lab-admin-u1' && data(r).dig('token', 'type') }
+    check('login: a token and the user') { data(r).dig('user', 'name') == 'lab-admin-u1' && data(r).dig('token', 'type') }
   end
 
   example 'login with a wrong password' do
@@ -79,7 +79,7 @@ RSpec.describe 'rabbitmq: feature flags, authentication attempts, login, statist
 
   example 'top.processes' do
     r = call(api.top.processes(n1))
-    check('top.processes: processes', data(r)) { data(r)['processes'].is_a?(Array) }
+    check('top.processes: processes') { data(r)['processes'].is_a?(Array) }
   end
 
   # The top plugin lists the largest first by default; sort_reverse=true
@@ -101,11 +101,11 @@ RSpec.describe 'rabbitmq: feature flags, authentication attempts, login, statist
 
   example 'top.ets_tables with row_count' do
     r = call(api.top.ets_tables(n1, params: { row_count: 2 }))
-    check('top.ets_tables: two tables', data(r)) { data(r)['ets_tables'].size == 2 }
+    check('top.ets_tables: two tables') { data(r)['ets_tables'].size == 2 }
   end
 
   example 'top.process' do
     r = call(api.top.process(state[:procs].first['pid']))
-    check('top.process: a pid with < @ . >', data(r)) { data(r)['pid'] == state[:procs].first['pid'] }
+    check('top.process: a pid with < @ . >') { data(r)['pid'] == state[:procs].first['pid'] }
   end
 end

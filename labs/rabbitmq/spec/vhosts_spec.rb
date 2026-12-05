@@ -26,17 +26,17 @@ RSpec.describe 'rabbitmq: virtual hosts', :aggregate_failures do
 
   example 'vhosts.show' do
     r = call(api.vhosts.show(v))
-    check('vhosts.show: description and tags', data(r)) { data(r)['description'] == 'api_recipes test' && data(r)['tags'] == %w[ar test] }
+    check('vhosts.show: description and tags') { data(r)['description'] == 'api_recipes test' && data(r)['tags'] == %w[ar test] }
   end
 
   example 'vhosts.show of a name with a space and a slash' do
     r = call(api.vhosts.show(v_odd))
-    check('vhosts.show: the name comes back as it was given', data(r)) { data(r)['name'] == v_odd }
+    check('vhosts.show: the name comes back as it was given') { data(r)['name'] == v_odd }
   end
 
   example 'vhosts.show of /' do
     r = call(api.vhosts.show('/'))
-    check('vhosts.show: the default vhost /', data(r)) { data(r)['name'] == '/' }
+    check('vhosts.show: the default vhost /') { data(r)['name'] == '/' }
   end
 
   example 'vhosts with pagination: RabbitMQ 4.4.1 answers 500' do
@@ -45,7 +45,7 @@ RSpec.describe 'rabbitmq: virtual hosts', :aggregate_failures do
 
   example 'vhosts with sort, sort_reverse and columns' do
     r = call(api.vhosts(params: { sort: 'name', sort_reverse: true, columns: 'name' }))
-    check('vhosts: reverse order; columns is ignored', data(r)) { l = names(data(r)); l == l.sort.reverse && data(r).first.keys.size > 1 }
+    check('vhosts: reverse order; columns is ignored') { l = names(data(r)); l == l.sort.reverse && data(r).first.keys.size > 1 }
   end
 
   example 'vhosts.protect_from_deletion' do
