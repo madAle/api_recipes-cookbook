@@ -35,37 +35,37 @@ RSpec.describe 'rabbitmq: shovels, runtime parameters, connections, channels and
 
   example 'shovels' do
     r = call(api.shovels)
-    check('shovels: both listed', data(r)) { data(r).count { |s| s['name'].start_with?('lab-shovels-sh') } == 2 }
+    check('shovels: both listed') { data(r).count { |s| s['name'].start_with?('lab-shovels-sh') } == 2 }
   end
 
   example 'shovels.in_vhost' do
     r = call(api.shovels.in_vhost(v))
-    check('shovels.in_vhost: one', data(r)) { names(data(r)) == ['lab-shovels-sh'] }
+    check('shovels.in_vhost: one') { names(data(r)) == ['lab-shovels-sh'] }
   end
 
   example 'shovels.show' do
     r = call(api.shovels.show(v, 'lab-shovels-sh'))
-    check('shovels.show: the definition, without the password', data(r)) { data(r)['name'] == 'lab-shovels-sh' && !r.body.to_s.include?(password('lab-shovels-shovel')) }
+    check('shovels.show: the definition, without the password') { data(r)['name'] == 'lab-shovels-sh' && !r.body.to_s.include?(password('lab-shovels-shovel')) }
   end
 
   example 'parameters.of_component' do
     r = call(api.parameters.of_component('shovel'))
-    check('parameters.of_component: both shovels', data(r)) { (%w[lab-shovels-sh lab-shovels-sh10] - names(data(r))).empty? }
+    check('parameters.of_component: both shovels') { (%w[lab-shovels-sh lab-shovels-sh10] - names(data(r))).empty? }
   end
 
   example 'parameters.in_vhost' do
     r = call(api.parameters.in_vhost('shovel', v))
-    check('parameters.in_vhost: one', data(r)) { names(data(r)) == ['lab-shovels-sh'] }
+    check('parameters.in_vhost: one') { names(data(r)) == ['lab-shovels-sh'] }
   end
 
   example 'parameters.show' do
     r = call(api.parameters.show('shovel', v, 'lab-shovels-sh'))
-    check('parameters.show: the shovel', data(r)) { data(r).dig('value', 'src-queue') == 'lab-shovels.sh.src' }
+    check('parameters.show: the shovel') { data(r).dig('value', 'src-queue') == 'lab-shovels.sh.src' }
   end
 
   example 'parameters' do
     r = call(api.parameters)
-    check('parameters: the list holds them', data(r)) { data(r).count { |p| p['component'] == 'shovel' } >= 2 }
+    check('parameters: the list holds them') { data(r).count { |p| p['component'] == 'shovel' } >= 2 }
   end
 
   example 'connections with pagination' do
@@ -76,24 +76,24 @@ RSpec.describe 'rabbitmq: shovels, runtime parameters, connections, channels and
       l.size >= 4 && l.any? { |c| c['protocol'] == 'AMQP 0-9-1' && c['vhost'] == v } && l.any? { |c| c['protocol'] == 'AMQP 1-0' } && l
     end
     r = call(api.connections(params: { page: 1, page_size: 2 }))
-    check('connections: a page of two', data(r)) { page?(data(r)) && data(r)['items'].size == 2 }
+    check('connections: a page of two') { page?(data(r)) && data(r)['items'].size == 2 }
   end
 
   example 'connections with columns' do
     r = call(api.connections(params: { columns: 'name,user,protocol' }))
-    check('connections: three columns', data(r)) { data(r).all? { |c| c.keys.sort == %w[name protocol user] } }
+    check('connections: three columns') { data(r).all? { |c| c.keys.sort == %w[name protocol user] } }
   end
 
   example 'connections.of_user' do
     r = call(api.connections.of_user('lab-shovels-shovel'))
-    check('connections.of_user: the four connections of the shovels', data(r)) { data(r).size >= 4 }
+    check('connections.of_user: the four connections of the shovels') { data(r).size >= 4 }
   end
 
   example 'connections.show with data_rates_age' do
     state[:amqp091] = Array(state[:conns]).find { |c| c['protocol'] == 'AMQP 0-9-1' && c['vhost'] == v } || {}
     state[:amqp10] = Array(state[:conns]).find { |c| c['protocol'] == 'AMQP 1-0' } || {}
     r = call(api.connections.show(state[:amqp091]['name'], params: { data_rates_age: 60, data_rates_incr: 5 }))
-    check('connections.show: a name with spaces and ->, and samples', data(r)) { data(r)['name'] == state[:amqp091]['name'] && data(r).dig('recv_oct_details', 'samples').is_a?(Array) }
+    check('connections.show: a name with spaces and ->, and samples') { data(r)['name'] == state[:amqp091]['name'] && data(r).dig('recv_oct_details', 'samples').is_a?(Array) }
   end
 
   example 'connections.channels' do
@@ -104,42 +104,42 @@ RSpec.describe 'rabbitmq: shovels, runtime parameters, connections, channels and
 
   example 'connections.sessions of an AMQP 1.0 connection' do
     r = call(api.connections.sessions(state[:amqp10]['name']))
-    check('connections.sessions: a session', data(r)) { data(r).is_a?(Array) && !data(r).empty? }
+    check('connections.sessions: a session') { data(r).is_a?(Array) && !data(r).empty? }
   end
 
   example 'channels with pagination' do
     r = call(api.channels(params: { page: 1, page_size: 1 }))
-    check('channels: a page of one', data(r)) { page?(data(r)) && data(r)['items'].size == 1 }
+    check('channels: a page of one') { page?(data(r)) && data(r)['items'].size == 1 }
   end
 
   example 'channels.show' do
     r = call(api.channels.show(state[:channel]['name']))
-    check('channels.show: the channel', data(r)) { data(r)['name'] == state[:channel]['name'] }
+    check('channels.show: the channel') { data(r)['name'] == state[:channel]['name'] }
   end
 
   example 'vhosts.connections' do
     r = call(api.vhosts.connections(v))
-    check('vhosts.connections: two', data(r)) { data(r).size == 2 }
+    check('vhosts.connections: two') { data(r).size == 2 }
   end
 
   example 'vhosts.channels' do
     r = call(api.vhosts.channels(v))
-    check('vhosts.channels: two', data(r)) { data(r).size == 2 }
+    check('vhosts.channels: two') { data(r).size == 2 }
   end
 
   example 'consumers' do
     r = call(api.consumers)
-    check('consumers: the consumer of the shovel', data(r)) { data(r).any? { |c| c.dig('queue', 'name') == 'lab-shovels.sh.src' } }
+    check('consumers: the consumer of the shovel') { data(r).any? { |c| c.dig('queue', 'name') == 'lab-shovels.sh.src' } }
   end
 
   example 'consumers.in_vhost' do
     r = call(api.consumers.in_vhost(v))
-    check('consumers.in_vhost: one', data(r)) { data(r).size == 1 }
+    check('consumers.in_vhost: one') { data(r).size == 1 }
   end
 
   example 'users.queues' do
     r = call(api.users.queues('lab-shovels-shovel'))
-    check('users.queues: the queue that the shovel declared', data(r)) { names(data(r)).include?('lab-shovels.sh.src') }
+    check('users.queues: the queue that the shovel declared') { names(data(r)).include?('lab-shovels.sh.src') }
   end
 
   example 'connections.close with X-Reason' do

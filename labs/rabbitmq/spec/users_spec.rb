@@ -41,20 +41,20 @@ RSpec.describe 'rabbitmq: users, permissions, topic permissions and limits of a 
 
   example 'users.show' do
     r = call(api.users.show('lab-users-u2'))
-    check('users.show: tags and algorithm', data(r)) { data(r)['tags'] == ['monitoring'] && data(r)['hashing_algorithm'] == 'rabbit_password_hashing_sha256' }
+    check('users.show: tags and algorithm') { data(r)['tags'] == ['monitoring'] && data(r)['hashing_algorithm'] == 'rabbit_password_hashing_sha256' }
   end
 
   example 'users with pagination' do
     r = prepare(api.with(basic_auth: { user: 'lab-users-u2', pass: password('lab-users-u2') }).whoami)
-    check('whoami: the user of the chain', data(r)) { data(r)['name'] == 'lab-users-u2' }
+    check('whoami: the user of the chain') { data(r)['name'] == 'lab-users-u2' }
     prepare(api.with(basic_auth: { user: 'lab-users-u1', pass: 'not-the-password' }).overview, expect: 401)
     r = call(api.users(params: { page: 1, page_size: 2, name: '^lab-users-u', use_regex: true }))
-    check('users: a page', data(r)) { page?(data(r)) }
+    check('users: a page') { page?(data(r)) }
   end
 
   example 'users with columns and sort' do
     r = call(api.users(params: { columns: 'name,tags', sort: 'name', sort_reverse: true }))
-    check('users: name and tags only, reverse order', data(r)) { l = names(data(r)); data(r).all? { |u| u.keys.sort == %w[name tags] } && l == l.sort.reverse }
+    check('users: name and tags only, reverse order') { l = names(data(r)); data(r).all? { |u| u.keys.sort == %w[name tags] } && l == l.sort.reverse }
   end
 
   example 'permissions.set' do
@@ -67,27 +67,27 @@ RSpec.describe 'rabbitmq: users, permissions, topic permissions and limits of a 
 
   example 'permissions.show' do
     r = call(api.permissions.show(v, 'lab-users-u1'))
-    check('permissions.show: what was set', data(r)) { data(r)['configure'] == '^ar' }
+    check('permissions.show: what was set') { data(r)['configure'] == '^ar' }
   end
 
   example 'permissions' do
     r = call(api.permissions)
-    check('permissions: the list holds it', data(r)) { data(r).any? { |p| p['user'] == 'lab-users-u1' && p['vhost'] == v } }
+    check('permissions: the list holds it') { data(r).any? { |p| p['user'] == 'lab-users-u1' && p['vhost'] == v } }
   end
 
   example 'users.permissions' do
     r = call(api.users.permissions('lab-users-u1'))
-    check('users.permissions: one vhost', data(r)) { data(r).map { |p| p['vhost'] } == [v] }
+    check('users.permissions: one vhost') { data(r).map { |p| p['vhost'] } == [v] }
   end
 
   example 'vhosts.permissions' do
     r = call(api.vhosts.permissions(v))
-    check('vhosts.permissions: the users of the vhost', data(r)) { data(r).map { |p| p['user'] }.include?('lab-users-u1') }
+    check('vhosts.permissions: the users of the vhost') { data(r).map { |p| p['user'] }.include?('lab-users-u1') }
   end
 
   example 'users.without_permissions' do
     r = call(api.users.without_permissions)
-    check('users.without_permissions: lab-users-u2 and lab-users-u3, not lab-users-u1', data(r)) { l = names(data(r)); l.include?('lab-users-u3') && l.include?('lab-users-u2') && !l.include?('lab-users-u1') }
+    check('users.without_permissions: lab-users-u2 and lab-users-u3, not lab-users-u1') { l = names(data(r)); l.include?('lab-users-u3') && l.include?('lab-users-u2') && !l.include?('lab-users-u1') }
   end
 
   example 'permissions.clear' do
@@ -105,12 +105,12 @@ RSpec.describe 'rabbitmq: users, permissions, topic permissions and limits of a 
 
   example 'user_limits.of_user' do
     r = call(api.user_limits.of_user('lab-users-u1'))
-    check('user_limits.of_user: the limit', data(r)) { data(r).first.dig('value', 'max-connections') == 10 }
+    check('user_limits.of_user: the limit') { data(r).first.dig('value', 'max-connections') == 10 }
   end
 
   example 'user_limits' do
     r = call(api.user_limits)
-    check('user_limits: the list holds it', data(r)) { data(r).any? { |l| l['user'] == 'lab-users-u1' } }
+    check('user_limits: the list holds it') { data(r).any? { |l| l['user'] == 'lab-users-u1' } }
   end
 
   example 'user_limits.clear' do
@@ -128,22 +128,22 @@ RSpec.describe 'rabbitmq: users, permissions, topic permissions and limits of a 
 
   example 'topic_permissions.show' do
     r = call(api.topic_permissions.show(v, 'lab-users-u1'))
-    check('topic_permissions.show: both exchanges', data(r)) { data(r).map { |p| p['exchange'] }.sort == %w[amq.direct amq.topic] }
+    check('topic_permissions.show: both exchanges') { data(r).map { |p| p['exchange'] }.sort == %w[amq.direct amq.topic] }
   end
 
   example 'topic_permissions' do
     r = call(api.topic_permissions)
-    check('topic_permissions: the list holds them', data(r)) { data(r).count { |p| p['user'] == 'lab-users-u1' } == 2 }
+    check('topic_permissions: the list holds them') { data(r).count { |p| p['user'] == 'lab-users-u1' } == 2 }
   end
 
   example 'users.topic_permissions' do
     r = call(api.users.topic_permissions('lab-users-u1'))
-    check('users.topic_permissions: both', data(r)) { data(r).size == 2 }
+    check('users.topic_permissions: both') { data(r).size == 2 }
   end
 
   example 'vhosts.topic_permissions' do
     r = call(api.vhosts.topic_permissions(v))
-    check('vhosts.topic_permissions: both', data(r)) { data(r).size == 2 }
+    check('vhosts.topic_permissions: both') { data(r).size == 2 }
   end
 
   example 'topic_permissions.clear_for_exchange' do

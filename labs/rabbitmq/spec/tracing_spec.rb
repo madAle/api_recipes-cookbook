@@ -26,7 +26,7 @@ RSpec.describe 'rabbitmq: traces and their files', :aggregate_failures do
 
   example 'traces.show' do
     r = call(api.traces.show(v, 'lab-tracing-trace'))
-    check('traces.show: json, #', trace_data(r)) { trace_data(r)['format'] == 'json' && trace_data(r)['pattern'] == '#' }
+    check('traces.show: json, #') { trace_data(r)['format'] == 'json' && trace_data(r)['pattern'] == '#' }
     check('traces.show: response.data refuses the repeated keys, as the header of the recipe says') do
       r.data
       false
@@ -38,39 +38,39 @@ RSpec.describe 'rabbitmq: traces and their files', :aggregate_failures do
 
   example 'traces' do
     r = call(api.traces)
-    check('traces: the list holds it', trace_data(r)) { names(trace_data(r)).include?('lab-tracing-trace') }
+    check('traces: the list holds it') { names(trace_data(r)).include?('lab-tracing-trace') }
   end
 
   example 'traces.in_vhost' do
     r = call(api.traces.in_vhost(v))
-    check('traces.in_vhost: one', trace_data(r)) { names(trace_data(r)) == ['lab-tracing-trace'] }
+    check('traces.in_vhost: one') { names(trace_data(r)) == ['lab-tracing-trace'] }
   end
 
   example 'traces.on_node' do
     r = call(api.traces.on_node(n1))
-    check('traces.on_node: one', trace_data(r)) { names(trace_data(r)) == ['lab-tracing-trace'] }
+    check('traces.on_node: one') { names(trace_data(r)) == ['lab-tracing-trace'] }
   end
 
   example 'traces.in_vhost_on_node' do
     r = call(api.traces.in_vhost_on_node(n1, v))
-    check('traces.in_vhost_on_node: one', trace_data(r)) { names(trace_data(r)) == ['lab-tracing-trace'] }
+    check('traces.in_vhost_on_node: one') { names(trace_data(r)) == ['lab-tracing-trace'] }
   end
 
   example 'traces.show_on_node' do
     r = call(api.traces.show_on_node(n1, v, 'lab-tracing-trace'))
-    check('traces.show_on_node: the trace', trace_data(r)) { trace_data(r)['name'] == 'lab-tracing-trace' }
+    check('traces.show_on_node: the trace') { trace_data(r)['name'] == 'lab-tracing-trace' }
     quietly { api.exchanges.publish(v, 'lab-tracing.in', json: { properties: {}, routing_key: 'lab-tracing.traced', payload: 'traced', payload_encoding: 'string' }).run }
     check('trace_files: the file grew') { eventually { api.trace_files.run.data.find { |f| f['name'] == 'lab-tracing-trace.log' }&.fetch('size').to_i.positive? } }
   end
 
   example 'trace_files' do
     r = call(api.trace_files)
-    check('trace_files: the file of the trace', trace_data(r)) { names(trace_data(r)).include?('lab-tracing-trace.log') }
+    check('trace_files: the file of the trace') { names(trace_data(r)).include?('lab-tracing-trace.log') }
   end
 
   example 'trace_files.on_node' do
     r = call(api.trace_files.on_node(n1))
-    check('trace_files.on_node: the same file', trace_data(r)) { names(trace_data(r)).include?('lab-tracing-trace.log') }
+    check('trace_files.on_node: the same file') { names(trace_data(r)).include?('lab-tracing-trace.log') }
   end
 
   example 'trace_files.show' do
@@ -93,7 +93,7 @@ RSpec.describe 'rabbitmq: traces and their files', :aggregate_failures do
 
   example 'traces.show_on_node of the other node' do
     r = call(api.traces.show_on_node(n2, v, 'lab-tracing-trace2'))
-    check('traces.show_on_node: format text', trace_data(r)) { trace_data(r)['format'] == 'text' }
+    check('traces.show_on_node: format text') { trace_data(r)['format'] == 'text' }
   end
 
   example 'traces.stop_on_node' do

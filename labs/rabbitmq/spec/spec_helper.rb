@@ -39,7 +39,7 @@ module RabbitmqLab
 
   # One thing that must be true. The label is all that a failure shows: never
   # a body, which can hold the hash of a password.
-  def check(label, _shown = nil)
+  def check(label)
     value = begin
       yield
     rescue StandardError => e

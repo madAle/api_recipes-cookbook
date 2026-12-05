@@ -19,7 +19,7 @@ RSpec.describe 'rabbitmq: definitions, exported and imported', :aggregate_failur
 
   example 'definitions' do
     r = call(api.definitions)
-    check('definitions: users, vhosts, queues', data(r)) { %w[rabbit_version users vhosts queues exchanges bindings].all? { |k| data(r).key?(k) } }
+    check('definitions: users, vhosts, queues') { %w[rabbit_version users vhosts queues exchanges bindings].all? { |k| data(r).key?(k) } }
   end
 
   example 'definitions with download' do
@@ -29,7 +29,7 @@ RSpec.describe 'rabbitmq: definitions, exported and imported', :aggregate_failur
 
   example 'definitions.in_vhost' do
     r = call(api.definitions.in_vhost(v))
-    check('definitions.in_vhost: the queues of the vhost', data(r)) { names(data(r)['queues']).include?('lab-definitions.q1') }
+    check('definitions.in_vhost: the queues of the vhost') { names(data(r)['queues']).include?('lab-definitions.q1') }
   end
 
   example 'definitions.import_into_vhost' do
@@ -43,7 +43,7 @@ RSpec.describe 'rabbitmq: definitions, exported and imported', :aggregate_failur
 
   example 'all_configuration' do
     r = call(api.all_configuration)
-    check('all_configuration: the same document', data(r)) { data(r).key?('rabbit_version') }
+    check('all_configuration: the same document') { data(r).key?('rabbit_version') }
   end
 
   example 'all_configuration.import' do
